@@ -36,6 +36,8 @@ one saved project `~/Videos/lol/lol.mlt`. `~/Videos/untitled.mp4` and
 | `docker-buildx` | BuildKit builder plugin — the antigravity-relay Dockerfile uses `RUN --mount=type=cache`; without it the build fails with *"the --mount option requires BuildKit"* | 2026-11-02 |
 | `steam` | game runtime (The Spike Cross); replaces the standalone Proton experiment | 2026-10-16 |
 | `vulkan-intel` | Vulkan driver for the UHD 620 — DXVK needs an ICD | 2026-10-16 |
+| `proton-vpn-gtk-app-dbus-patch` (AUR, via paru) | Proton VPN GUI (`protonvpn-app`) — installed 2026-12-12 to ride out the Cloudflare-India PoP outage (Airtel routing CF ranges to Paris); pulls `proton-vpn-daemon`, `python-proton-vpn-api-core`, `wireguard-tools`, `networkmanager-openvpn` (~80 pkgs / 650 MiB total) — see [notes/proton-vpn.md](notes/proton-vpn.md) |
+| `gnome-keyring` | Secret Service provider (`org.freedesktop.secrets`) for Proton's login storage; socket-activated (~12 MiB RSS when running), PAM auto-unlock in `/etc/pam.d/login` — see [notes/proton-vpn.md](notes/proton-vpn.md) |
 | `localgo-bin` | LocalSend v2 receiver for phone file transfer — one binary, no runtime deps, Unix-socket control API for the shell drawer ([setup/07-localsend.md](setup/07-localsend.md)) | 2026-11-15 |
 | `jq` | JSON CLI for `hyprctl -j` one-liners (screenshot workspace-filter verification, future scripts) | 2026-10-16 |
 | `eza` | modern `ls` (fish `ls` / `lt`) — the last piece of the old repo's shell aliases | 2026-10-18 |
