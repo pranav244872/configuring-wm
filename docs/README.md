@@ -26,7 +26,12 @@ directory is left untouched as an archive.
 - Minimal, fast, and direct — TTY launch, no display manager, no `uwsm`.
 - Official repos first; AUR only via `paru` when genuinely needed.
 - Build only what is asked; avoid maintaining forks when a tiny plugin works.
+- Document only what is actually added — no "deferred", "planned", or future
+  lists; add things when they are added.
 - Document patterns and intent, not fragile hardcoded paths or pinned versions.
+- Feel free to **temporarily clone** any upstream or reference repo (into a temp
+  or scratch dir) to inspect code, verify APIs, or understand how something
+  works — delete it once done.
 - Verify real behavior before moving on.
 
 ## Chapters (in order)
@@ -35,3 +40,4 @@ directory is left untouched as an archive.
 2. [02-git-and-github.md](02-git-and-github.md) — `git`, `gh` CLI device auth, global config
 3. [03-hyprland-and-plugin.md](03-hyprland-and-plugin.md) — stock `hyprland` + `hypr-hide-share` plugin (replaces fork)
 4. [04-packages-and-paru.md](04-packages-and-paru.md) — `kitty`, `firefox`, `paru`, `paru.conf`, `paccache.timer`
+5. [05-fonts.md](05-fonts.md) — role-based font guidelines, lookup habits, and known traps
