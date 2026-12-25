@@ -1,6 +1,6 @@
 # 03 — Stock Hyprland & `hypr-hide-share` Plugin
 
-Date: 2026-12-25 · Hyprland: `0.57.2-5` (official repo)
+Date: 2026-12-25 · Tested on Hyprland `0.57.x` (official repo)
 
 ## Why We Dropped the Custom Fork
 
@@ -20,7 +20,7 @@ above upstream `v0.57.2`.
   a ~95-line plugin hooking `CScreenshareFrame::renderMonitor()` compiles in
   **~9 seconds** on stock `pacman -S hyprland`.
 
-Both local `~/del/Hyprland` and remote `pranav244872/Hyprland` were deleted.
+Both local and remote copies of `pranav244872/Hyprland` were deleted.
 
 ## Packages
 
@@ -36,11 +36,14 @@ sudo pacman -S --needed hyprland gcc make pkgconf binutils
 ## Plugin Repo
 
 - Source & README: **https://github.com/pranav244872/hypr-hide-share**
-- Local checkout + built library: `~/del/hypr-hide-share/hypr-hide-share.so`
-- Load in `~/.config/hypr/hyprland.lua`:
+- Build the plugin wherever you keep checkouts (`<plugin-dir>`, e.g.
+  `~/del/hypr-hide-share`) and point Hyprland at the resulting `.so`.
+- Load in your Hyprland Lua config (typically `$XDG_CONFIG_HOME/hypr/hyprland.lua`):
   ```lua
-  hl.plugin.load("/home/pranav/del/hypr-hide-share/hypr-hide-share.so")
+  hl.plugin.load("<path-to>/hypr-hide-share.so")
   ```
+  *(Plugin APIs can change across Hyprland releases — check the plugin README
+  or upstream wiki if syntax shifts.)*
 
 ## Verified End-to-End (Real DRM on Intel UHD 620)
 
@@ -57,8 +60,8 @@ captured with `grim`:
 
 1. `sudo pacman -Syu`
 2. Restart Hyprland (so running binary matches new headers/libs).
-3. `make -C ~/del/hypr-hide-share clean all` (~9s).
-4. Reload (`hyprctl plugin unload/load`) or log back in.
+3. `make -C <plugin-dir> clean all` (~9s).
+4. Reload (`hyprctl plugin unload/load <path-to>/hypr-hide-share.so`) or log back in.
 
 Do **not** rebuild inside a root `pacman` hook — the still-running compositor
 would mismatch the newly installed headers.

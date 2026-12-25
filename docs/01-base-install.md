@@ -2,12 +2,14 @@
 
 Date: 2026-12-25 · Hostname: `arch` · User: `pranav` · TZ: `Asia/Kolkata`
 
-## Partitions (`/dev/sda`, GPT)
+## Partitions (example GPT layout)
 
-| Part | Size | FS | Mount | Options |
+Adjust `<disk>` and partition numbers to match the target machine (`lsblk`).
+
+| Role | Example Size | FS | Mount | Options |
 |---|---|---|---|---|
-| `sda1` | `1G` | `vfat` (`EFI`) | `/boot` | `fmask=0077,dmask=0077` |
-| `sda2` | `930.5G` | `ext4` (`ARCH`, `-m 1`) | `/` | `rw,noatime,commit=60` |
+| ESP | `1G` | `vfat` (`EFI`) | `/boot` | `fmask=0077,dmask=0077` |
+| Root | remaining | `ext4` (`ARCH`, `-m 1`) | `/` | `rw,noatime,commit=60` |
 
 - `ext4` beats Btrfs on a spinning 5400 RPM HDD (lower random-I/O overhead).
 - `-m 1` reduces root reserved space from 5% (~46 GB) to 1% (~9 GB).
@@ -27,10 +29,10 @@ networkmanager openssh sudo vim zram-generator thermald
 
 ## Bootloader (`systemd-boot`)
 
-Installed from the live host (`bootctl --esp-path=/mnt/boot install`) so the
+Installed from the live host (`bootctl --esp-path=<mnt>/boot install`) so the
 UEFI NVRAM entry `Linux Boot Manager` is registered first in `BootOrder`.
 
-`/boot/loader/loader.conf`:
+`loader.conf` (typically under `/boot/loader/`):
 
 ```text
 default arch.conf
@@ -39,13 +41,13 @@ console-mode max
 editor no
 ```
 
-`/boot/loader/entries/arch.conf`:
+`entries/arch.conf`:
 
 ```text
 title   Arch Linux
 linux   /vmlinuz-linux
 initrd  /initramfs-linux.img
-options root=UUID=<sda2-uuid> rw rootfstype=ext4 quiet loglevel=3 nowatchdog
+options root=UUID=<root-uuid> rw rootfstype=ext4 quiet loglevel=3 nowatchdog
 ```
 
 - `mkinitcpio` embeds `intel-ucode` via the `microcode` hook and uses `zstd`.
@@ -53,9 +55,9 @@ options root=UUID=<sda2-uuid> rw rootfstype=ext4 quiet loglevel=3 nowatchdog
 
 ## HDD & RAM Optimizations
 
-- **Zram** (`/etc/systemd/zram-generator.conf`): `zram-size = ram / 2`,
-  `compression-algorithm = zstd`, `swap-priority = 100` (3.7 GiB active).
-- **Sysctl** (`/etc/sysctl.d/99-hdd-perf.conf`):
+- **Zram** (drop-in under `/etc/systemd/zram-generator.conf` or `.d/`):
+  `zram-size = ram / 2`, `compression-algorithm = zstd`, `swap-priority = 100`.
+- **Sysctl** (drop-in under `/etc/sysctl.d/`, e.g. `99-hdd-perf.conf`):
   ```ini
   vm.swappiness = 180
   vm.watermark_boost_factor = 0
@@ -64,23 +66,25 @@ options root=UUID=<sda2-uuid> rw rootfstype=ext4 quiet loglevel=3 nowatchdog
   vm.vfs_cache_pressure = 50
   kernel.nmi_watchdog = 0
   ```
-- **I/O scheduler** (`/etc/udev/rules.d/60-ioschedulers.rules`): `bfq` for
+- **I/O scheduler** (udev rule under `/etc/udev/rules.d/`): set `bfq` for
   rotational `sd[a-z]` disks.
-- **Journal cap** (`/etc/systemd/journald.conf.d/00-journal-size.conf`):
+- **Journal cap** (drop-in under `/etc/systemd/journald.conf.d/`):
   `SystemMaxUse=100M`, `RuntimeMaxUse=50M`.
-- **Shutdown timeout** (`/etc/systemd/system.conf.d/10-timeout.conf`):
+- **Shutdown timeout** (drop-in under `/etc/systemd/system.conf.d/`):
   `DefaultTimeoutStopSec=15s`.
-- **Pacman** (`/etc/pacman.conf`): `Color`, `ParallelDownloads = 5`.
+- **Pacman** (`/etc/pacman.conf`): enable `Color` and `ParallelDownloads = 5`.
 
 ## Services & First-Boot Tweaks
 
 - Enabled: `NetworkManager`, `sshd`, `thermald`, `systemd-timesyncd`.
 - Disabled: `NetworkManager-wait-online` (prevents offline boot stalls).
-- Locale: `en_US.UTF-8`, user `pranav` in `wheel` (`/etc/sudoers.d/10-wheel`).
-- Installed `terminus-font` and set `/etc/vconsole.conf` to `KEYMAP=us` and
-  `FONT=ter-v24b` for readable text on the 15.6" 1080p panel.
+- Locale: `en_US.UTF-8`, user in `wheel` (via a sudoers drop-in, e.g. `visudo`).
+- Console font (`terminus-font`) configured in `/etc/vconsole.conf` (e.g.
+  `KEYMAP=us`, `FONT=ter-v24b`) for readable TTY text on 1080p laptop panels.
 
-## Verified on First Boot
+## First-Boot Sanity Checks
 
-- Kernel `7.3.10-arch1-1`: `1.08s` kernel + `2.59s` initrd + `24.55s` userspace.
-- `sda` scheduler `[bfq]`, `/dev/zram0` `3.7G` (`zstd`), ~`678 MiB` RAM used.
+- Confirm `systemd-analyze time` stays fast (example run: ~`1.1s` kernel,
+  ~`2.6s` initrd, ~`24.5s` userspace on kernel `7.3.x`).
+- Confirm HDD scheduler shows `[bfq]`, `zram` swap is active (`zstd`), and idle
+  RAM stays low (~`678 MiB` observed).

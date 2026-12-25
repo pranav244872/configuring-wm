@@ -1,8 +1,13 @@
 # Arch Linux + Hyprland Rebuild Notes (v2)
 
-Clean, chronological record of the 2026-12-25 reinstall. One chapter per
-phase, kept concise (≤ 150 lines each). The older `references/` directory is
-left untouched as an archive.
+Clean, chronological guidelines recorded during the 2026-12-25 reinstall. One
+chapter per phase, kept concise (≤ 150 lines each). The older `references/`
+directory is left untouched as an archive.
+
+> **Note:** Treat exact paths, versions, and device names here as **examples**,
+> not rigid rules. Upstream updates move files and change flags, and local
+> clones can live anywhere — verify against `--help`, `man`, or current docs
+> before running commands verbatim.
 
 ## Machine
 
@@ -21,6 +26,7 @@ left untouched as an archive.
 - Minimal, fast, and direct — TTY launch, no display manager, no `uwsm`.
 - Official repos first; AUR only via `paru` when genuinely needed.
 - Build only what is asked; avoid maintaining forks when a tiny plugin works.
+- Document patterns and intent, not fragile hardcoded paths or pinned versions.
 - Verify real behavior before moving on.
 
 ## Chapters (in order)
