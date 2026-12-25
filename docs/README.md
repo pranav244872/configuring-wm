@@ -1,0 +1,31 @@
+# Arch Linux + Hyprland Rebuild Notes (v2)
+
+Clean, chronological record of the 2026-12-25 reinstall. One chapter per
+phase, kept concise (≤ 150 lines each). The older `references/` directory is
+left untouched as an archive.
+
+## Machine
+
+- **Laptop:** Lenovo IdeaPad 3 15IML05 (`81WB`), 64-bit UEFI, 1920×1080 eDP
+- **CPU:** Intel Core i3-10110U (2C/4T, up to 4.1 GHz)
+- **RAM:** 8 GB (7.5 GiB usable) + 3.7 GiB `zram` (`zstd`)
+- **GPU:** Intel UHD Graphics (CometLake-U GT2, `i915`)
+- **Wi-Fi / BT:** Intel Wireless-AC 9560 (`iwlwifi`, `ibt-19-0-1`)
+- **Storage:** 931.5 GB 5400 RPM SATA HDD (`ST1000LM035-1RK172`, `ROTA=1`)
+
+> **Main bottleneck:** the 5400 RPM spinning HDD. Almost every tuning choice
+> avoids unnecessary disk writes/seeks and keeps hot data in RAM.
+
+## Philosophy
+
+- Minimal, fast, and direct — TTY launch, no display manager, no `uwsm`.
+- Official repos first; AUR only via `paru` when genuinely needed.
+- Build only what is asked; avoid maintaining forks when a tiny plugin works.
+- Verify real behavior before moving on.
+
+## Chapters (in order)
+
+1. [01-base-install.md](01-base-install.md) — bare Arch install, HDD/zram tuning, `systemd-boot`, TTY font
+2. [02-git-and-github.md](02-git-and-github.md) — `git`, `gh` CLI device auth, global config
+3. [03-hyprland-and-plugin.md](03-hyprland-and-plugin.md) — stock `hyprland` + `hypr-hide-share` plugin (replaces fork)
+4. [04-packages-and-paru.md](04-packages-and-paru.md) — `kitty`, `firefox`, `paru`, `paru.conf`, `paccache.timer`
