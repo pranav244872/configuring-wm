@@ -36,10 +36,10 @@ sudo pacman -S --needed hyprland gcc make pkgconf binutils
 ## Plugin Repo
 
 - Source & README: **https://github.com/pranav244872/hypr-hide-share**
-- Local checkout + built library: `~/hypr-hide-share/hypr-hide-share.so`
+- Local checkout + built library: `~/del/hypr-hide-share/hypr-hide-share.so`
 - Load in `~/.config/hypr/hyprland.lua`:
   ```lua
-  hl.plugin("/home/pranav/hypr-hide-share/hypr-hide-share.so")
+  hl.plugin.load("/home/pranav/del/hypr-hide-share/hypr-hide-share.so")
   ```
 
 ## Verified End-to-End (Real DRM on Intel UHD 620)
@@ -57,7 +57,7 @@ captured with `grim`:
 
 1. `sudo pacman -Syu`
 2. Restart Hyprland (so running binary matches new headers/libs).
-3. `make -C ~/hypr-hide-share clean all` (~9s).
+3. `make -C ~/del/hypr-hide-share clean all` (~9s).
 4. Reload (`hyprctl plugin unload/load`) or log back in.
 
 Do **not** rebuild inside a root `pacman` hook — the still-running compositor
