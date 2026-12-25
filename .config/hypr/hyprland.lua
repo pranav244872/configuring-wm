@@ -1,20 +1,18 @@
 -- ~/.config/hypr/hyprland.lua
--- Entry point of the Hyprland config (Lua).
--- Split into modules/ the same way the old configuring-wm repo did.
---
--- Main file is intentionally tiny: colours + require() list only.
--- Order: colours first (used by modules.decorations), then the rest.
+-- Minimal modular Hyprland config (Lua 5.5).
+-- Order: colors first (used by decorations), then the rest.
 
--- Shared colour palette (Material/teal) used by modules.decorations
 colors = require("modules.colors")
 
+-- True-hide no_screen_share plugin (replaces black boxes on monitor/region capture).
+hl.plugin.load("/home/pranav/hypr-hide-share/hypr-hide-share.so")
+
 require("modules.monitors")
-require("modules.keybinds")
-require("modules.autostart")
 require("modules.env")
+require("modules.input")
+require("modules.keybinds")
 require("modules.decorations")
-require("modules.windowrules")
 require("modules.layouts")
 require("modules.misc")
-require("modules.hotzones")
-require("modules.input")
+require("modules.windowrules")
+require("modules.autostart")

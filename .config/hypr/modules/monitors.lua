@@ -1,8 +1,4 @@
-------------------
----- MONITORS ----
-------------------
-
--- Laptop panel (if this ever doesn't match, Hyprland falls back to auto config).
+-- Laptop panel (falls back to auto if not matched).
 hl.monitor({
     output   = "eDP-1",
     mode     = "1920x1080@60",

@@ -1,17 +1,7 @@
-----------------
-----  MISC  ----
-----------------
-
 hl.config({
-    debug = {
-        -- VFR (variable frame rate): only render when something changes.
-        -- Official recommendation for battery life; on by default.
-        -- Do not turn off unless debugging.
-        vfr = true,
-    },
-
+    debug = { vfr = true },
     misc = {
-        force_default_wallpaper = 0,    -- no anime mascot wallpapers
-        disable_hyprland_logo   = true, -- no Hyprland logo on empty workspaces
+        force_default_wallpaper = 0,
+        disable_hyprland_logo   = true,
     },
 })
