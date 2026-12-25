@@ -1,15 +1,15 @@
-# 04 — Kitty, Firefox, `paru`, and `paccache`
+# 04 — Firefox, `paru`, and `paccache`
 
 Date: 2026-12-25
 
 ## Official Packages
 
 ```sh
-sudo pacman -S --needed kitty firefox pacman-contrib
+sudo pacman -S --needed firefox pacman-contrib
 ```
 
-- Provides terminal, browser, and pacman cache utilities (installed 2026-12-25:
-  `kitty`, `firefox`, `pacman-contrib`).
+- Provides browser and pacman cache utilities (installed 2026-12-25:
+  `firefox`, `pacman-contrib`).
 
 ## Bootstrapping `paru` (AUR)
 

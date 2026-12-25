@@ -25,9 +25,14 @@ Both local and remote copies of `pranav244872/Hyprland` were deleted.
 ## Packages
 
 ```sh
-sudo pacman -S --needed hyprland gcc make pkgconf binutils
+sudo pacman -S --needed hyprland kitty xdg-desktop-portal-hyprland gcc make pkgconf binutils
 ```
 
+- **`kitty`**: default terminal bound in Hyprland (`SUPER + Return`).
+- **`xdg-desktop-portal-hyprland`**: pulls in `xdg-desktop-portal` and provides
+  Wayland screen-share/screencopy, global shortcuts, and portal integration
+  for browsers and toolkits (also what `hypr-hide-share` hooks for
+  `no_screen_share` captures).
 - Unused source-build deps (`cmake`, `python`, `hyprwayland-scanner`,
   `hyprland-protocols`, extra `base-devel` tools) were removed (**315.95 MiB
   freed**). Only `gcc`, `make`, `pkgconf`, and `binutils` remain to rebuild
