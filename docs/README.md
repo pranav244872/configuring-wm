@@ -43,3 +43,4 @@ directory is left untouched as an archive.
 5. [05-fonts.md](05-fonts.md) — role-based font guidelines, lookup habits, and known traps
 6. [06-gtk.md](06-gtk.md) — GTK dark mode, UI font, `gsettings` + `settings.ini`
 7. [07-shell.md](07-shell.md) — `fish` login shell and `zoxide` navigation
+8. [08-neovim.md](08-neovim.md) — `neovim` (replacing `vim`), config deps, headless bootstrap
