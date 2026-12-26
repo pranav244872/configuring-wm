@@ -1,3 +1,3 @@
--- Keep empty until a shell/polkit agent is installed.
 hl.on("hyprland.start", function()
+    hl.exec_cmd("setsid qs -n >/dev/null 2>&1 &")
 end)

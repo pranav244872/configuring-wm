@@ -1,0 +1,8 @@
+module modules.screenshot
+ShotIcons 1.0 ShotIcons.qml
+ScreenshotStore 1.0 ScreenshotStore.qml
+ScreenshotSelector 1.0 ScreenshotSelector.qml
+AnnotationStage 1.0 AnnotationStage.qml
+AnnotationToolbar 1.0 AnnotationToolbar.qml
+ScreenshotEditor 1.0 ScreenshotEditor.qml
+ScreenshotHost 1.0 ScreenshotHost.qml

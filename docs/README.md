@@ -38,9 +38,11 @@ directory is left untouched as an archive.
 
 1. [01-base-install.md](01-base-install.md) — bare Arch install, HDD/zram tuning, `systemd-boot`, TTY font
 2. [02-git-and-github.md](02-git-and-github.md) — `git`, `gh` CLI device auth, global config
-3. [03-hyprland-and-plugin.md](03-hyprland-and-plugin.md) — stock `hyprland`, `kitty`, `xdg-desktop-portal-hyprland`, and `hypr-hide-share`
+3. [03-hyprland-and-plugin.md](03-hyprland-and-plugin.md) — stock `hyprland`, `multilib`, `kitty`, `xdg-desktop-portal-hyprland`, audio/backlight essentials, and `hypr-hide-share`
 4. [04-packages-and-paru.md](04-packages-and-paru.md) — `firefox`, `paru`, `paru.conf`, `paccache.timer`
 5. [05-fonts.md](05-fonts.md) — role-based font guidelines, lookup habits, and known traps
 6. [06-gtk.md](06-gtk.md) — GTK dark mode, UI font, `gsettings` + `settings.ini`
 7. [07-shell.md](07-shell.md) — `fish` login shell and `zoxide` navigation
 8. [08-neovim.md](08-neovim.md) — `neovim` (replacing `vim`), config deps, headless bootstrap
+9. [09-matugen.md](09-matugen.md) — `matugen` accent-only colors for Quickshell, `kitty`, `fish`, and GTK
+10. [10-image-viewer.md](10-image-viewer.md) — Quickshell `imv` image viewer & full-res Pillow annotator

@@ -5,11 +5,16 @@ local mainMod  = "SUPER"
 
 -- Programs & basics
 hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))
+hl.bind(mainMod .. " + F",      hl.dsp.exec_cmd("qs ipc call launcher toggle"))
 hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
 hl.bind(mainMod .. " + M",      hl.dsp.exit())
-hl.bind(mainMod .. " + V",      hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + W",      hl.dsp.window.fullscreen({ action = "toggle" }))
+hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + W",         hl.dsp.window.fullscreen({ action = "toggle" }))
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
+hl.bind(mainMod .. " + ALT + W",   hl.dsp.exec_cmd("qs ipc call wallpaper cycleNext"))
+hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("qs ipc call lock lock"))
+hl.bind("Print",                     hl.dsp.exec_cmd("qs ipc call screenshot toggle"))
 
 -- Fake fullscreen (client-only)
 hl.bind(
@@ -46,6 +51,60 @@ hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Deferred until installed:
---   wpctl / brightnessctl / playerctl (audio, backlight, media keys)
---   quickshell (launcher SUPER+F, lock F9, screenshots Print, wallpaper SUPER+SHIFT+W)
+-- Multimedia keys: volume / mic / brightness (ALT = ±1% fine steps)
+hl.bind(
+    "XF86AudioRaiseVolume",
+    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 ; wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "XF86AudioLowerVolume",
+    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 ; wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "XF86AudioMute",
+    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "XF86AudioMicMute",
+    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "XF86MonBrightnessUp",
+    hl.dsp.exec_cmd("sh /home/pranav/.config/hypr/scripts/brightness.sh up 5 ; qs ipc call osd brightness 2>/dev/null ; qs ipc call status refreshBrightness 2>/dev/null"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "XF86MonBrightnessDown",
+    hl.dsp.exec_cmd("sh /home/pranav/.config/hypr/scripts/brightness.sh down 5 ; qs ipc call osd brightness 2>/dev/null ; qs ipc call status refreshBrightness 2>/dev/null"),
+    { locked = true, repeating = true }
+)
+
+hl.bind(
+    "ALT + XF86AudioRaiseVolume",
+    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 ; wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 1%+"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "ALT + XF86AudioLowerVolume",
+    hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 ; wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%-"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "ALT + XF86MonBrightnessUp",
+    hl.dsp.exec_cmd("sh /home/pranav/.config/hypr/scripts/brightness.sh up 1 ; qs ipc call osd brightness 2>/dev/null ; qs ipc call status refreshBrightness 2>/dev/null"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "ALT + XF86MonBrightnessDown",
+    hl.dsp.exec_cmd("sh /home/pranav/.config/hypr/scripts/brightness.sh down 1 ; qs ipc call osd brightness 2>/dev/null ; qs ipc call status refreshBrightness 2>/dev/null"),
+    { locked = true, repeating = true }
+)
+hl.bind(
+    "Caps_Lock",
+    hl.dsp.exec_cmd("qs ipc call osd capslock 2>/dev/null"),
+    { non_consuming = true, locked = true }
+)

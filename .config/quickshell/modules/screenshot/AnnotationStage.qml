@@ -1,28 +1,21 @@
-// Annotation body: cropped capture + pen canvas + text labels. The capture
-// is painted through a bottom-rounded clip so the window keeps the shell's
-// rounded chrome. Images use the documented Canvas pattern: loadImage() +
-// onImageLoaded + drawImage(url). A checkerboard sits under the image, the
-// standard transparency backdrop.
 import QtQuick
-import Quickshell
-import qs.modules
-import qs.modules.widgets
-import qs.modules.screenshot
+import ".."
 
+// Annotation body: cropped capture + pen canvas + draggable/resizable text labels.
+// Uses Canvas.loadImage(url) + onImageLoaded + drawImage(url) so first frame never flashes black.
+// Export grabs this rectangular item cleanly without rounded-corner clipping in the saved PNG.
 Item {
     id: root
 
     required property ScreenshotStore store
     readonly property real zoom: root.store.zoom
-    readonly property real cornerR: 0
     readonly property int checkerSize: 12
 
     property bool imgReady: false
-
     clip: true
 
     function shotUrl() {
-        return root.store.imagePath ? "file://" + root.store.imagePath : "";
+        return root.store.imagePath ? ("file://" + root.store.imagePath) : "";
     }
 
     function loadShot() {
@@ -42,9 +35,7 @@ Item {
 
     Connections {
         target: root.store
-        function onImagePathChanged() {
-            root.loadShot();
-        }
+        function onImagePathChanged() { root.loadShot(); }
     }
 
     function paintStroke(ctx, points, color, width) {
@@ -61,23 +52,11 @@ Item {
         ctx.stroke();
     }
 
-    function roundBottomPath(ctx, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(w, 0);
-        ctx.lineTo(w, h - r);
-        ctx.arc(w - r, h - r, r, 0, Math.PI / 2);
-        ctx.lineTo(r, h);
-        ctx.arc(r, h - r, r, Math.PI / 2, Math.PI);
-        ctx.closePath();
-    }
-
     function paintCheckers(ctx, w, h) {
         const s = root.checkerSize;
-        const cols = Theme.screenshot.checker;
         for (let row = 0, y = 0; y < h; row++, y += s) {
             for (let col = 0, x = 0; x < w; col++, x += s) {
-                ctx.fillStyle = ((row + col) % 2 === 0) ? cols[0] : cols[1];
+                ctx.fillStyle = ((row + col) % 2 === 0) ? "#1F2127" : "#282B33";
                 ctx.fillRect(x, y, s, s);
             }
         }
@@ -101,41 +80,31 @@ Item {
             ctx.clearRect(0, 0, width, height);
             if (width < 1 || height < 1 || root.zoom <= 0)
                 return;
-            if (root.cornerR > 0) {
-                root.roundBottomPath(ctx, width, height, Math.min(root.cornerR, width / 2, height / 2));
-                ctx.save();
-                ctx.clip();
-            }
             root.paintCheckers(ctx, width, height);
-            // Whole capture scaled so the crop fills the canvas exactly
-            if (root.imgReady && strokes.imgUrl !== "" && strokes.isImageLoaded(strokes.imgUrl))
-                ctx.drawImage(strokes.imgUrl, -root.store.viewX * root.zoom, -root.store.viewY * root.zoom,
-                              root.store.outputW * root.zoom, root.store.outputH * root.zoom);
+            if (root.imgReady && strokes.imgUrl !== "" && strokes.isImageLoaded(strokes.imgUrl)) {
+                ctx.drawImage(
+                    strokes.imgUrl,
+                    -root.store.viewX * root.zoom,
+                    -root.store.viewY * root.zoom,
+                    root.store.outputW * root.zoom,
+                    root.store.outputH * root.zoom
+                );
+            }
             ctx.scale(root.zoom, root.zoom);
             for (const s of root.store.strokes)
                 root.paintStroke(ctx, s.points, s.color, s.width);
-            if (root.cornerR > 0)
-                ctx.restore();
         }
 
         Connections {
             target: root.store
-            function onStrokesChanged() {
-                strokes.requestPaint();
-            }
-            function onWinWChanged() {
-                strokes.requestPaint();
-            }
-            function onViewXChanged() {
-                strokes.requestPaint();
-            }
-            function onViewWChanged() {
-                strokes.requestPaint();
-            }
+            function onStrokesChanged() { strokes.requestPaint(); }
+            function onWinWChanged() { strokes.requestPaint(); }
+            function onViewXChanged() { strokes.requestPaint(); }
+            function onViewWChanged() { strokes.requestPaint(); }
         }
     }
 
-    // Freehand input + text placement (display coords -> crop coords)
+    // Freehand input + text placement
     MouseArea {
         id: drawArea
         anchors.fill: parent
@@ -167,42 +136,45 @@ Item {
         }
     }
 
-    // Committed text labels: transparent, above the draw layer so they can
-    // be moved; click selects, the SE grip resizes.
+    // Committed text labels (click selects, drag moves, SE grip resizes)
     Repeater {
         model: root.store.texts
 
         delegate: Item {
+            id: txtItem
             required property var modelData
             required property int index
 
             readonly property bool selected: modelData.seq === root.store.selectedTextSeq
-
             property real lastX: 0
             property real lastY: 0
             property real resizeStartX: 0
-            property int resizeStartSize: 15
+            property int resizeStartSize: 18
 
             x: modelData.x * root.zoom
             y: modelData.y * root.zoom
             width: label.width
             height: label.height
 
-            StyledText {
+            Text {
                 id: label
-                text: parent.modelData.text
-                font.pixelSize: parent.modelData.size * root.zoom
+                text: txtItem.modelData.text
+                textFormat: Text.PlainText
+                font.family: Theme.fontFamily
+                font.pixelSize: Math.max(8, Math.round(txtItem.modelData.size * root.zoom))
                 font.weight: Font.DemiBold
-                color: parent.modelData.color
+                color: txtItem.modelData.color
+                renderType: Text.QtRendering
             }
 
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: -4
+                radius: 4
                 color: "transparent"
                 border.width: 1
-                border.color: ColorUtils.transparentize(Theme.colors.primary, 0.4)
-                visible: parent.selected
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.75)
+                visible: txtItem.selected
             }
 
             MouseArea {
@@ -212,28 +184,32 @@ Item {
                 acceptedButtons: Qt.LeftButton
 
                 onPressed: (event) => {
-                    parent.lastX = event.x;
-                    parent.lastY = event.y;
+                    txtItem.lastX = event.x;
+                    txtItem.lastY = event.y;
                 }
                 onPositionChanged: (event) => {
                     if (pressed)
-                        root.store.moveText(parent.index,
-                                            (event.x - parent.lastX) / root.zoom,
-                                            (event.y - parent.lastY) / root.zoom);
-                    parent.lastX = event.x;
-                    parent.lastY = event.y;
+                        root.store.moveText(
+                            txtItem.index,
+                            (event.x - txtItem.lastX) / root.zoom,
+                            (event.y - txtItem.lastY) / root.zoom
+                        );
+                    txtItem.lastX = event.x;
+                    txtItem.lastY = event.y;
                 }
-                onClicked: root.store.selectedTextSeq = parent.modelData.seq
+                onClicked: root.store.selectedTextSeq = txtItem.modelData.seq
             }
 
             Rectangle {
-                x: parent.width - 7
-                y: parent.height - 7
-                width: 14
-                height: 14
-                radius: 3
-                color: Theme.colors.primary
-                visible: parent.selected
+                x: parent.width - 5
+                y: parent.height - 5
+                width: 11
+                height: 11
+                radius: 5
+                color: Theme.accent
+                border.width: 1
+                border.color: "#FFFFFF"
+                visible: txtItem.selected
 
                 MouseArea {
                     anchors.fill: parent
@@ -241,65 +217,64 @@ Item {
                     acceptedButtons: Qt.LeftButton
 
                     onPressed: (event) => {
-                        parent.parent.resizeStartX = event.x;
-                        parent.parent.resizeStartSize = parent.parent.modelData.size;
+                        txtItem.resizeStartX = event.x;
+                        txtItem.resizeStartSize = txtItem.modelData.size;
                     }
                     onPositionChanged: (event) => {
                         if (pressed)
-                            root.store.resizeText(parent.parent.index,
-                                                  parent.parent.resizeStartSize + (event.x - parent.parent.resizeStartX) / root.zoom);
+                            root.store.resizeText(
+                                txtItem.index,
+                                txtItem.resizeStartSize + (event.x - txtItem.resizeStartX) / root.zoom
+                            );
                     }
                 }
             }
         }
     }
 
-    // Floating text editor; Enter commits, Esc closes the utility (host).
+    // Floating text editor (Enter commits, Esc handled by host)
     TextInput {
-        id: editor
+        id: textEdit
         visible: false
         color: root.store.penColor
-        font.family: Theme.font.main
+        font.family: Theme.fontFamily
         font.weight: Font.DemiBold
         selectByMouse: true
 
         function openAt(x, y) {
-            editor.x = x;
-            editor.y = y;
-            editor.text = "";
-            editor.font.pixelSize = root.store.textSize * root.zoom;
-            editor.color = root.store.penColor;
-            editor.visible = true;
-            editor.forceActiveFocus();
+            textEdit.x = x;
+            textEdit.y = y;
+            textEdit.text = "";
+            textEdit.font.pixelSize = Math.max(10, Math.round(root.store.textSize * root.zoom));
+            textEdit.color = root.store.penColor;
+            textEdit.visible = true;
+            textEdit.forceActiveFocus();
         }
 
         function commit() {
-            if (editor.visible) {
-                root.store.addText(editor.x / root.zoom, editor.y / root.zoom, editor.text);
-                let best = -1;
-                for (const t of root.store.texts) {
-                    if (t.seq > best)
-                        best = t.seq;
-                }
-                root.store.selectedTextSeq = best;
-                editor.visible = false;
-                editor.text = "";
+            if (!textEdit.visible)
+                return;
+            root.store.addText(textEdit.x / root.zoom, textEdit.y / root.zoom, textEdit.text);
+            let best = -1;
+            for (const t of root.store.texts) {
+                if (t.seq > best)
+                    best = t.seq;
             }
+            root.store.selectedTextSeq = best;
+            textEdit.visible = false;
+            textEdit.text = "";
         }
 
-        onAccepted: editor.commit()
-        onActiveFocusChanged: {
-            if (!editor.activeFocus)
-                editor.commit();
-        }
+        onAccepted: textEdit.commit()
+        onActiveFocusChanged: if (!textEdit.activeFocus) textEdit.commit()
     }
 
     function placeEditor(x, y) {
-        editor.commit();
-        editor.openAt(x, y);
+        textEdit.commit();
+        textEdit.openAt(x, y);
     }
 
     function commitEditor() {
-        editor.commit();
+        textEdit.commit();
     }
 }

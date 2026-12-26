@@ -1,0 +1,4 @@
+singleton WallpaperService 1.0 WallpaperService.qml
+singleton WallpaperThumbs 1.0 WallpaperThumbs.qml
+WallpaperBackground 1.0 WallpaperBackground.qml
+WallpaperPicker 1.0 WallpaperPicker.qml

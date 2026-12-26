@@ -1,0 +1,11 @@
+module modules.settings
+SettingsWindow 1.0 SettingsWindow.qml
+SettingsCard 1.0 SettingsCard.qml
+SettingsToggle 1.0 SettingsToggle.qml
+SettingsSectionHeader 1.0 SettingsSectionHeader.qml
+SettingsSlider 1.0 SettingsSlider.qml
+SoundPage 1.0 SoundPage.qml
+WifiPage 1.0 WifiPage.qml
+BluetoothPage 1.0 BluetoothPage.qml
+DisplaysPage 1.0 DisplaysPage.qml
+BatteryPage 1.0 BatteryPage.qml

@@ -1,0 +1,8 @@
+module modules.lock
+singleton LockState 1.0 LockState.qml
+LockAuth 1.0 LockAuth.qml
+IdleService 1.0 IdleService.qml
+LockBackdrop 1.0 LockBackdrop.qml
+LockContent 1.0 LockContent.qml
+LockSurface 1.0 LockSurface.qml
+LockHost 1.0 LockHost.qml

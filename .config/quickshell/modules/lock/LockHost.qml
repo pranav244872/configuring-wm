@@ -1,13 +1,10 @@
-// Session lock host: real WlSessionLock (never a fake overlay). Unlocking is
-// sessionLock.locked = false (WlSessionLock.unlock() is private in 0.3.2).
-// IPC has lock/unlock/isLocked so a TTY can recover without killing qs.
-// NOTE: host ids must not be lock/auth (surface props would shadow them).
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import qs.modules.lock
 
+// Real WlSessionLock host + staged IdleService + safe TTY-recoverable IPC.
+// Note: host id must not be named `lock` or `auth` (would shadow surface props).
 Scope {
     id: host
 
@@ -17,19 +14,19 @@ Scope {
         LockSurface {
             lock: sessionLock
             auth: authState
+            onSuspendRequested: host.lockAndSuspend()
+            onFinishUnlock: host.disengage()
         }
     }
 
     LockAuth {
         id: authState
-        // The password path unlocks directly — route it through disengage() too,
-        // or LockState stays set (that bug shut every guarded surface on
-        // 2026-10-19 until the shell was restarted).
-        onUnlocked: host.disengage()
     }
 
     IdleService {
+        id: idleService
         onLockRequested: host.engage()
+        onSuspendRequested: host.lockAndSuspend()
     }
 
     Connections {
@@ -40,27 +37,6 @@ Scope {
         }
     }
 
-    IpcHandler {
-        target: "lock"
-
-        function lock(): void {
-            host.engage();
-        }
-
-        function unlock(): void {
-            host.disengage();
-        }
-
-        function isLocked(): bool {
-            return sessionLock.locked;
-        }
-    }
-
-    // Lock/unlock paths: idle and the Fn+F9 bind reach engage(); the password
-    // path (LockAuth.unlocked, above) and `qs ipc call lock unlock` reach
-    // disengage(). LockState is set from these rather than from a
-    // `lockedChanged` signal, because 0.3.2's WlSessionLock does not notify
-    // `locked` on the way back to false (verified 2026-10-19).
     function engage() {
         authState.reset();
         sessionLock.locked = true;
@@ -73,8 +49,20 @@ Scope {
         LockState.locked = false;
     }
 
-    // Backstop, for the same reason: `locked` always *reads* correctly, it just
-    // does not notify. A missed path must not leave the guards stuck again.
+    function lockAndSuspend() {
+        if (!sessionLock.locked)
+            host.engage();
+        suspendDelay.restart();
+    }
+
+    Timer {
+        id: suspendDelay
+        interval: 250
+        repeat: false
+        onTriggered: idleService.suspendNow()
+    }
+
+    // Backstop in case WlSessionLock drops a lockedChanged notify on unlock.
     Timer {
         interval: 1000
         running: true
@@ -83,5 +71,14 @@ Scope {
             if (LockState.locked !== sessionLock.locked)
                 LockState.locked = sessionLock.locked;
         }
+    }
+
+    IpcHandler {
+        target: "lock"
+        function lock(): void { host.engage(); }
+        function unlock(): void { host.disengage(); }
+        function suspend(): void { host.lockAndSuspend(); }
+        function isLocked(): bool { return sessionLock.locked; }
+        function status(): string { return idleService.statusSummary(); }
     }
 }

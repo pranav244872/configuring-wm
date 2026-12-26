@@ -1,9 +1,7 @@
-// Password auth machine. Buffer goes to PAM's respond() and is cleared on
-// every path; nothing secret is ever logged. Password-only: no
-// fingerprint/howdy daemons.
 import QtQuick
 import Quickshell.Services.Pam
 
+// Password-only PAM auth state machine. Clears secret buffer on every path; never logs secrets.
 Item {
     id: root
     visible: false
@@ -45,7 +43,7 @@ Item {
         config: "login"
 
         onPamMessage: {
-            if (passwd.message.startsWith("The account is locked"))
+            if (passwd.message && passwd.message.startsWith("The account is locked"))
                 root.lockMessage = passwd.message;
             if (passwd.responseRequired) {
                 const secret = root.buffer;
@@ -75,7 +73,7 @@ Item {
 
     Timer {
         id: stateReset
-        interval: 4000
+        interval: 3500
         onTriggered: {
             if (root.state !== LockAuth.State.MaxTries)
                 root.state = LockAuth.State.None;

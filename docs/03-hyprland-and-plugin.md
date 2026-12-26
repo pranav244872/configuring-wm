@@ -22,10 +22,22 @@ above upstream `v0.57.2`.
 
 Both local and remote copies of `pranav244872/Hyprland` were deleted.
 
-## Packages
+## Packages & `multilib`
+
+Before installing desktop/audio/Steam/32-bit dependencies, enable the
+`[multilib]` repo in `/etc/pacman.conf` (uncomment both lines) and sync:
+
+```ini
+[multilib]
+Include = /etc/pacman.d/mirrorlist
+```
 
 ```sh
-sudo pacman -S --needed hyprland kitty xdg-desktop-portal-hyprland gcc make pkgconf binutils
+sudo pacman -Syu
+sudo pacman -S --needed hyprland kitty xdg-desktop-portal-hyprland \
+  pipewire wireplumber pipewire-pulse pipewire-alsa rtkit \
+  bluez bluez-utils brightnessctl hyprsunset python-pillow \
+  gcc make pkgconf binutils
 ```
 
 - **`kitty`**: default terminal bound in Hyprland (`SUPER + Return`).
@@ -33,6 +45,30 @@ sudo pacman -S --needed hyprland kitty xdg-desktop-portal-hyprland gcc make pkgc
   Wayland screen-share/screencopy, global shortcuts, and portal integration
   for browsers and toolkits (also what `hypr-hide-share` hooks for
   `no_screen_share` captures).
+- **Audio (`pipewire`, `wireplumber`, `pipewire-pulse`, `pipewire-alsa`,
+  `rtkit`)**: core audio graph, session manager (`wpctl`), PulseAudio socket
+  for browsers/WebRTC (`$XDG_RUNTIME_DIR/pulse/native`), ALSA routing (prevents
+  apps from locking `/dev/snd/pcm*`), and realtime thread priority:
+  ```sh
+  sudo systemctl enable --now rtkit-daemon.service
+  systemctl --user enable --now pipewire.service pipewire-pulse.service wireplumber.service
+  ```
+  Verify with `wpctl status` and `pactl info` (if a browser started before
+  `pipewire-pulse`/`pipewire-alsa` were installed, restart it so it stops
+  holding raw ALSA devices).
+- **`brightnessctl`**: direct sysfs backlight control (`/sys/class/backlight/*`)
+  for multimedia keys and shell sliders without an extra daemon.
+- **Bluetooth (`bluez`, `bluez-utils`)**: Bluetooth stack and `bluetoothctl` CLI
+  (PipeWire audio codecs `sbc`, `libldac`, `libfdk-aac` sit alongside
+  `pipewire-audio`):
+  ```sh
+  sudo systemctl enable --now bluetooth.service
+  ```
+  Verify controller power with `bluetoothctl show` and `rfkill list`.
+- **`hyprsunset`**: Wayland color-temperature controller (`hyprland-ctm-control-v1`)
+  for Night Light without a software screen overlay.
+- **`python-pillow`**: full-resolution image export/annotation backend
+  (pulls `python` and `libavif`/`libwebp` codecs for the Quickshell `imv` viewer).
 - Unused source-build deps (`cmake`, `python`, `hyprwayland-scanner`,
   `hyprland-protocols`, extra `base-devel` tools) were removed (**315.95 MiB
   freed**). Only `gcc`, `make`, `pkgconf`, and `binutils` remain to rebuild

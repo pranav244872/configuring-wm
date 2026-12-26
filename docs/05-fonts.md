@@ -23,6 +23,7 @@ change over time — always look up what currently exists before installing.
 | GTK UI sans | Rubik (variable build preferred over static) | `ttf-rubik-vf` (AUR) | GTK font; don't install static Rubik alongside it |
 | Broad Unicode / CJK / emoji | Noto font family | `noto-fonts`, `noto-fonts-cjk`, `noto-fonts-emoji` | Multilingual, CJK, and color emoji coverage |
 | Office / web compatibility | Core MS web fonts (small package) | `ttf-ms-fonts` (AUR) | Real Arial, Times New Roman, Courier New, etc., including for apps that bypass fontconfig |
+| Shell UI sans | Apple San Francisco (SF Pro Text / Display) | `otf-apple-sf-pro` (AUR) | Desktop shell typography (prefer current Apple `SF-Pro.dmg` package over stale zips) |
 
 Browsers and GTK usually pull in a baseline `ttf-font` (`gnu-free-fonts` or
 `ttf-liberation`) and `adwaita-fonts` automatically — no need to add a second
@@ -45,12 +46,14 @@ baseline family unless needed.
 - **Duplicate families:** Don't install two variants of the same family (e.g.
   static + variable Rubik). Check with `fc-list --format '%{family}|%{style}\n' | sort | uniq -d`.
 
-## Verified Installed (2026-12-25)
+## Verified Installed (2026-12-26)
 
 - Official `extra`: `terminus-font`, `ttf-jetbrains-mono-nerd`, `noto-fonts`,
   `noto-fonts-cjk`, `noto-fonts-emoji` (+ auto deps `adwaita-fonts`,
   `gnu-free-fonts`).
-- AUR: `ttf-rubik-vf`, `ttf-ms-fonts`.
+- AUR: `ttf-rubik-vf`, `ttf-ms-fonts`, `otf-apple-sf-pro`.
 - Verified `fc-match`: `Rubik` → `Rubik%5Bwght%5D.ttf`, `Arial` → `Arial.TTF`,
-  `JetBrainsMono Nerd Font` → `JetBrainsMonoNerdFont-Regular.ttf`.
+  `JetBrainsMono Nerd Font` → `JetBrainsMonoNerdFont-Regular.ttf`,
+  `SF Pro Text` → `SF-Pro-Text-Regular.otf`,
+  `SF Pro Display` → `SF-Pro-Display-Regular.otf`.
 - Orphan check: `pacman -Qdt` → none.

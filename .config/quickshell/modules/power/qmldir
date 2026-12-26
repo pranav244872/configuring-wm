@@ -1,0 +1,3 @@
+module modules.power
+singleton BatteryWatch 1.0 BatteryWatch.qml
+BatteryHost 1.0 BatteryHost.qml

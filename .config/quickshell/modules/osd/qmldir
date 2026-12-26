@@ -1,0 +1,2 @@
+module modules.osd
+OsdHost 1.0 OsdHost.qml

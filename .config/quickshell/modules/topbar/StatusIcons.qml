@@ -1,0 +1,146 @@
+import QtQuick
+import QtQuick.Effects
+import ".."
+
+// Local Quickintosh UI & menu bar SVG icons (rasterized cleanly via Image + mipmap + MultiEffect).
+// Only "capslock" uses Canvas since Quickintosh does not ship a capslock glyph.
+Item {
+    id: icon
+
+    // "chevron" | "back" | "arrowRight" | "check" | "volume" | "volumeLow" | "mute" | "brightness" | "sunSmall" | "sunHuge" | "search" | "wifi" | "lock" | "controlCenter" | "refresh" | "nightLight" | "bell" | "bellOff" | "coffee" | "capslock" | "batteryLow" | "close" | "moon" | "airplay" | "headphones" | "settings" | "bluetooth" | "display" | "battery" | "eye" | "eyeOff" | "copy" | "trash" | "mouse" | "keyboard" | "phone" | "speaker"
+    property string kind: "chevron"
+    property real level: 1.0        // 0..1 for volume / brightness / wifi
+    property bool muted: false
+    property bool enabledState: true
+    property color strokeColor: Theme.textPrimary
+
+    implicitWidth: 16
+    implicitHeight: 16
+
+    readonly property bool useCanvas: kind === "capslock"
+
+    readonly property string iconRelPath: {
+        switch (kind) {
+        case "chevron":       return "chevron-left.svg";
+        case "back":          return "chevron-left-bold.svg";
+        case "arrowRight":    return "chevron-right.svg";
+        case "check":         return "check.svg";
+        case "lock":          return "lock.svg";
+        case "controlCenter": return "control-center.svg";
+        case "refresh":       return "notch/refresh-cw.svg";
+        case "nightLight":    return "notch/sunset.svg";
+        case "bell":          return "notch/bell.svg";
+        case "bellOff":       return "notch/bell-off.svg";
+        case "coffee":        return "notch/coffee.svg";
+        case "moon":          return "notch/moon.svg";
+        case "airplay":       return "notch/speaker.svg";
+        case "headphones":    return "notch/headphones.svg";
+        case "settings":      return "dropdown/settings.svg";
+        case "bluetooth":     return "notch/bluetooth.svg";
+        case "display":       return "notch/monitor.svg";
+        case "battery":       return "battery/battery-100.svg";
+        case "eye":           return "notch/eye.svg";
+        case "eyeOff":        return "notch/eye-off.svg";
+        case "copy":          return "notch/copy.svg";
+        case "trash":         return "notch/trash-2.svg";
+        case "mouse":         return "notch/mouse.svg";
+        case "keyboard":      return "notch/keyboard.svg";
+        case "phone":         return "notch/smartphone.svg";
+        case "speaker":       return "notch/speaker.svg";
+        case "batteryLow":    return "battery/battery-020.svg";
+        case "close":         return "x.svg";
+        case "search":        return "search.svg";
+        case "sunSmall":      return "sun-small.svg";
+        case "sunHuge":       return "sun-huge.svg";
+        case "brightness":    return level <= 0.4 ? "sun-small.svg" : "sun-huge.svg";
+        case "mute":          return "volume/audio-volume-0.svg";
+        case "volumeLow":     return "volume/audio-volume-1.svg";
+        case "volume":
+            if (muted || level <= 0.005) return "volume/audio-volume-0.svg";
+            if (level <= 0.48) return "volume/audio-volume-2.svg";
+            return "volume/audio-volume-3.svg";
+        case "wifi":
+            if (!enabledState) return "wifi/wifi-off-clear.svg";
+            if (level < 0.15) return "wifi/nm-signal-0-symbolic.svg";
+            if (level < 0.42) return "wifi/nm-signal-33-symbolic.svg";
+            if (level < 0.72) return "wifi/nm-signal-66-symbolic.svg";
+            return "wifi/nm-signal-100-symbolic.svg";
+        default:
+            return "";
+        }
+    }
+
+    Image {
+        id: svgImg
+        visible: false
+        anchors.fill: parent
+        source: (!icon.useCanvas && icon.iconRelPath !== "")
+            ? Qt.resolvedUrl("../../assets/icons/" + icon.iconRelPath)
+            : ""
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        asynchronous: false
+        sourceSize: Qt.size(
+            Math.max(16, Math.ceil(icon.width * Math.max(1, Screen.devicePixelRatio))),
+            Math.max(16, Math.ceil(icon.height * Math.max(1, Screen.devicePixelRatio)))
+        )
+        layer.enabled: true
+        layer.smooth: true
+        layer.textureSize: svgImg.sourceSize
+    }
+
+    Rectangle {
+        id: tintSrc
+        visible: false
+        layer.enabled: true
+        anchors.fill: svgImg
+        color: icon.strokeColor
+    }
+
+    MultiEffect {
+        visible: !icon.useCanvas && icon.iconRelPath !== ""
+        anchors.fill: svgImg
+        source: tintSrc
+        maskEnabled: true
+        maskSource: svgImg
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 1.0
+    }
+
+    Canvas {
+        id: capsCanvas
+        visible: icon.useCanvas
+        anchors.fill: parent
+        antialiasing: true
+        onVisibleChanged: if (visible) requestPaint()
+        onWidthChanged: if (visible) requestPaint()
+        onHeightChanged: if (visible) requestPaint()
+
+        property color ink: icon.strokeColor
+        onInkChanged: if (visible) requestPaint()
+
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.reset();
+            const w = width, h = height, s = Math.min(w, h);
+            ctx.strokeStyle = icon.strokeColor;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.lineWidth = Math.max(1.35, s * 0.095);
+            ctx.beginPath();
+            ctx.moveTo(w * 0.50, h * 0.16);
+            ctx.lineTo(w * 0.82, h * 0.50);
+            ctx.lineTo(w * 0.64, h * 0.50);
+            ctx.lineTo(w * 0.64, h * 0.66);
+            ctx.lineTo(w * 0.36, h * 0.66);
+            ctx.lineTo(w * 0.36, h * 0.50);
+            ctx.lineTo(w * 0.18, h * 0.50);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(w * 0.34, h * 0.82);
+            ctx.lineTo(w * 0.66, h * 0.82);
+            ctx.stroke();
+        }
+    }
+}

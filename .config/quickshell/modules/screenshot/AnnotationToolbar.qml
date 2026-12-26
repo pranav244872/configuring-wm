@@ -1,10 +1,8 @@
-// Bottom-centre toolbar: mode, tool, pens, actions. One pill, no scrolling.
 import QtQuick
-import QtQuick.Layouts
-import qs.modules
-import qs.modules.widgets
-import qs.modules.screenshot
+import ".."
 
+// Floating macOS Markup toolbar capsule: reselect, pen/text, color swatches,
+// width popover, undo/redo/clear, Save/Copy/Discard.
 Rectangle {
     id: root
 
@@ -14,35 +12,37 @@ Rectangle {
     signal copyRequested()
     signal discardRequested()
 
-    implicitWidth: row.implicitWidth + 32
-    implicitHeight: Theme.screenshot.toolbarHeight
-    radius: 0
-    color: Theme.colors.layer1
-    border.width: Theme.frame.line
-    border.color: Theme.colors.outline
-
-    CornerTicks {
-        anchors.fill: parent
-    }
+    implicitWidth: row.implicitWidth + 20
+    implicitHeight: 48
+    radius: 16
+    color: Theme.panelBg
+    border.width: 1
+    border.color: Theme.panelBorder
 
     component ToolButton: Rectangle {
         id: btn
-        required property string glyph
+        required property string kind
         property bool active: false
+        property bool primary: false
+        property color customInk: Theme.textPrimary
         signal pressed()
 
-        implicitWidth: Theme.screenshot.toolSize
-        implicitHeight: Theme.screenshot.toolSize
-        radius: 0
-        color: btn.active ? Theme.colors.primary
-            : (btnMa.containsMouse ? Theme.colors.stateHover : "transparent")
+        width: 32
+        height: 32
+        radius: 9
+        color: btn.active
+            ? Theme.accent
+            : (btn.primary
+                ? (btnMa.containsMouse ? Theme.accentHover : Theme.accent)
+                : (btnMa.containsMouse ? Theme.hoverBg : "transparent"))
+        Behavior on color { ColorAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
-        StyledText {
+        ShotIcons {
             anchors.centerIn: parent
-            text: btn.glyph
-            font.family: Theme.font.icon
-            font.pixelSize: 20
-            color: btn.active ? Theme.colors.fgPrimary : Theme.colors.fgLayer0
+            width: 16
+            height: 16
+            kind: btn.kind
+            strokeColor: (btn.active || btn.primary) ? Theme.accentInk : btn.customInk
         }
 
         MouseArea {
@@ -55,61 +55,86 @@ Rectangle {
     }
 
     component Divider: Rectangle {
-        implicitWidth: 1
-        implicitHeight: 24
-        color: Theme.colors.outline
+        width: 1
+        height: 22
+        anchors.verticalCenter: parent.verticalCenter
+        color: Theme.divider
     }
 
-    RowLayout {
+    Row {
         id: row
         anchors.centerIn: parent
-        spacing: 4
+        spacing: 5
 
         ToolButton {
-            glyph: Theme.glyphs.shotReselect
+            kind: "reselect"
+            anchors.verticalCenter: parent.verticalCenter
             onPressed: root.reselectRequested()
         }
 
         Divider {}
 
         ToolButton {
-            glyph: Theme.glyphs.shotPen
+            kind: "pen"
+            anchors.verticalCenter: parent.verticalCenter
             active: root.store.tool === "pen"
             onPressed: root.store.tool = "pen"
         }
         ToolButton {
-            glyph: Theme.glyphs.shotText
+            kind: "text"
+            anchors.verticalCenter: parent.verticalCenter
             active: root.store.tool === "text"
             onPressed: root.store.tool = "text"
         }
 
-        // Pen colour swatches
-        Repeater {
-            model: Theme.screenshot.penColors
+        // Pen color swatches (macOS circular dots with active ring)
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
+            leftPadding: 4
+            rightPadding: 4
 
-            delegate: Rectangle {
-                required property var modelData
-                required property int index
+            Repeater {
+                model: root.store.penColors
 
-                implicitWidth: Theme.screenshot.swatchSize
-                implicitHeight: Theme.screenshot.swatchSize
-                radius: 0
-                color: modelData
-                border.width: root.store.penColor == modelData ? 2 : 1
-                border.color: root.store.penColor == modelData ? Theme.colors.primary : Theme.colors.outline
+                delegate: Item {
+                    id: sw
+                    required property var modelData
+                    readonly property bool selected: root.store.penColor == modelData
+                    width: 22
+                    height: 22
 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.store.penColor = parent.modelData
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 11
+                        color: "transparent"
+                        border.width: sw.selected ? 2 : 0
+                        border.color: Theme.textPrimary
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 16
+                        height: 16
+                        radius: 8
+                        color: sw.modelData
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.25)
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.store.penColor = sw.modelData
+                    }
                 }
             }
         }
 
-        // Pen width opens a size menu with true-width previews
         ToolButton {
             id: widthBtn
-            glyph: Theme.glyphs.shotWidth
+            kind: "width"
+            anchors.verticalCenter: parent.verticalCenter
             active: root.store.widthMenuOpen
             onPressed: root.store.widthMenuOpen = !root.store.widthMenuOpen
         }
@@ -117,95 +142,110 @@ Rectangle {
         Divider {}
 
         ToolButton {
-            glyph: Theme.glyphs.shotUndo
+            kind: "undo"
+            anchors.verticalCenter: parent.verticalCenter
             onPressed: root.store.undo()
         }
         ToolButton {
-            glyph: Theme.glyphs.shotRedo
+            kind: "redo"
+            anchors.verticalCenter: parent.verticalCenter
             onPressed: root.store.redo()
         }
         ToolButton {
-            glyph: Theme.glyphs.shotClear
+            kind: "clear"
+            anchors.verticalCenter: parent.verticalCenter
             onPressed: root.store.clearAll()
         }
 
         Divider {}
 
         ToolButton {
-            glyph: Theme.glyphs.shotSave
+            kind: "save"
+            anchors.verticalCenter: parent.verticalCenter
             onPressed: root.saveRequested()
         }
         ToolButton {
-            glyph: Theme.glyphs.shotCopy
+            kind: "copy"
+            anchors.verticalCenter: parent.verticalCenter
+            primary: true
             onPressed: root.copyRequested()
         }
         ToolButton {
-            glyph: Theme.glyphs.shotDiscard
+            kind: "close"
+            anchors.verticalCenter: parent.verticalCenter
+            customInk: "#FF6961"
             onPressed: root.discardRequested()
         }
     }
 
-    // Size menu: true-width line previews in the current pen colour
+    // Pen width popover: 1–12px live slider + Fine/Medium/Bold previews
     Rectangle {
         id: widthMenu
-        width: 190
+        width: 204
         height: widthCol.implicitHeight + 16
-        radius: 0
-        color: Theme.colors.layer1
-        border.width: Theme.frame.line
-        border.color: Theme.colors.outline
+        y: -height - 10
+        radius: 14
+        color: Qt.rgba(Theme.panelBg.r, Theme.panelBg.g, Theme.panelBg.b, 0.94)
+        border.width: 1
+        border.color: Theme.panelBorder
         visible: root.store.widthMenuOpen
 
         Column {
             id: widthCol
             anchors.centerIn: parent
-            spacing: 2
+            width: parent.width - 16
+            spacing: 4
 
-            // Live width slider, 1..12px
             Item {
-                implicitWidth: 174
-                height: 34
+                width: parent.width
+                height: 30
 
-                readonly property real travel: 110 - 12
+                readonly property real trackX: 8
+                readonly property real trackW: width - 54
                 readonly property real ratio: (root.store.penWidth - 1) / 11
+
                 function widthFromX(x) {
-                    return Math.max(1, Math.min(12, Math.round(1 + Math.max(0, Math.min(1, (x - 16 - 6) / travel)) * 11)));
+                    return Math.max(1, Math.min(12, Math.round(1 + Math.max(0, Math.min(1, (x - trackX) / Math.max(1, trackW))) * 11)));
                 }
 
                 Rectangle {
-                    x: 16
-                    y: parent.height / 2 - 2
-                    width: 110
-                    height: 4
-                    radius: 2
-                    color: Theme.colors.barTrack
+                    x: parent.trackX
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.trackW
+                    height: 5
+                    radius: 3
+                    color: Theme.sliderTrack
                 }
-
                 Rectangle {
-                    x: 16
-                    y: parent.height / 2 - 2
-                    width: parent.ratio * 110
-                    height: 4
-                    radius: 2
-                    color: Theme.colors.primary
+                    x: parent.trackX
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.ratio * parent.trackW
+                    height: 5
+                    radius: 3
+                    color: Theme.accent
                 }
-
                 Rectangle {
-                    x: 16 + parent.ratio * 110 - 6
-                    y: parent.height / 2 - 6
-                    width: 12
-                    height: 12
-                    radius: 6
-                    color: Theme.colors.primary
+                    x: parent.trackX + parent.ratio * parent.trackW - 7
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 14
+                    height: 14
+                    radius: 7
+                    color: "#EAECEF"
+                    border.width: 1
+                    border.color: Qt.rgba(1, 1, 1, 0.75)
                 }
 
-                StyledText {
+                Text {
                     anchors.right: parent.right
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.store.penWidth + "px"
-                    font.pixelSize: Theme.font.size.xs
-                    color: Theme.colors.subtext
+                    textFormat: Text.PlainText
+                    color: Theme.textSecondary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 11
+                    font.features: ({ "tnum": 1 })
+                    renderType: Text.QtRendering
                 }
 
                 MouseArea {
@@ -220,35 +260,44 @@ Rectangle {
             }
 
             Repeater {
-                model: Theme.screenshot.penWidths
+                model: root.store.penWidths
 
                 delegate: Rectangle {
+                    id: preset
                     required property var modelData
                     required property int index
+                    readonly property bool active: root.store.penWidth === modelData
 
-                    implicitWidth: 174
-                    implicitHeight: 38
-                    radius: 0
-                    color: root.store.penWidth === modelData ? Theme.colors.primary
-                        : (sizeMa.containsMouse ? Theme.colors.stateHover : "transparent")
+                    width: widthCol.width
+                    height: 32
+                    radius: 8
+                    color: preset.active
+                        ? Theme.rowSelectedBg
+                        : (sizeMa.containsMouse ? Theme.hoverBg : "transparent")
+                    border.width: preset.active ? 1 : 0
+                    border.color: Theme.rowSelectedRing
 
                     Rectangle {
                         anchors.left: parent.left
-                        anchors.leftMargin: 16
+                        anchors.leftMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 96
-                        height: parent.modelData
-                        radius: parent.modelData / 2
+                        width: 102
+                        height: preset.modelData
+                        radius: preset.modelData / 2
                         color: root.store.penColor
                     }
 
-                    StyledText {
+                    Text {
                         anchors.right: parent.right
-                        anchors.rightMargin: 16
+                        anchors.rightMargin: 10
                         anchors.verticalCenter: parent.verticalCenter
-                        text: ["Fine", "Medium", "Bold"][parent.index] ?? ""
-                        font.pixelSize: Theme.font.size.xs
-                        color: root.store.penWidth === parent.modelData ? Theme.colors.fgPrimary : Theme.colors.fgLayer0
+                        text: ["Fine", "Medium", "Bold"][preset.index] ?? ""
+                        textFormat: Text.PlainText
+                        color: Theme.textPrimary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                        font.weight: preset.active ? Font.DemiBold : Font.Normal
+                        renderType: Text.QtRendering
                     }
 
                     MouseArea {
@@ -257,7 +306,7 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.store.penWidth = parent.modelData;
+                            root.store.penWidth = preset.modelData;
                             root.store.widthMenuOpen = false;
                         }
                     }
@@ -265,6 +314,8 @@ Rectangle {
             }
         }
     }
+
+    Component.onCompleted: if (root.store.widthMenuOpen) Qt.callLater(root.placeMenu)
 
     Connections {
         target: root.store
@@ -276,8 +327,7 @@ Rectangle {
 
     function placeMenu() {
         const p = widthBtn.mapToItem(root, 0, 0);
-        widthMenu.x = Math.max(8, Math.min(root.width - widthMenu.width - 8,
-                                          p.x + widthBtn.width / 2 - widthMenu.width / 2));
-        widthMenu.y = p.y - widthMenu.height - 10;
+        widthMenu.x = Math.max(4, Math.min(root.width - widthMenu.width - 4,
+                                           p.x + widthBtn.width / 2 - widthMenu.width / 2));
     }
 }

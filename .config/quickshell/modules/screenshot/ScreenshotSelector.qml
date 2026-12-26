@@ -1,11 +1,8 @@
-// Stage 1: take the shot. Frozen fullscreen capture under a slurp-style
-// dim; region drags and window hovers cut a bright hole through it.
 import QtQuick
-import QtQuick.Layouts
-import qs.modules
-import qs.modules.widgets
-import qs.modules.screenshot
+import ".."
 
+// Stage 1: macOS-styled capture picker over the frozen grim frame.
+// Supports Fullscreen, Region (drag), and workspace-scoped Window hover/click.
 Item {
     id: root
 
@@ -28,7 +25,6 @@ Item {
 
     property var hovered: null
 
-    // A close/reopen mid-drag must not leave a stale selection behind
     Connections {
         target: root.store
         function onStageChanged() {
@@ -37,13 +33,8 @@ Item {
         }
     }
 
-    function clampX(x) {
-        return Math.max(0, Math.min(root.store.outputW, x));
-    }
-
-    function clampY(y) {
-        return Math.max(0, Math.min(root.store.outputH, y));
-    }
+    function clampX(x) { return Math.max(0, Math.min(root.store.outputW, x)); }
+    function clampY(y) { return Math.max(0, Math.min(root.store.outputH, y)); }
 
     function clientAt(x, y) {
         for (const c of root.store.clients) {
@@ -53,24 +44,25 @@ Item {
         return null;
     }
 
-    // Frozen capture, full output
+    // Frozen full-output capture
     Image {
         id: base
         anchors.fill: parent
-        source: root.store.imagePath ? "file://" + root.store.imagePath : ""
+        source: root.store.imagePath ? ("file://" + root.store.imagePath) : ""
         fillMode: Image.Stretch
         asynchronous: false
         cache: false
     }
 
-    // slurp-style dim, lifted where the selection sits
+    // Soft dim (lifted for fullscreen preview or inside active selection)
     Rectangle {
         anchors.fill: parent
-        color: Theme.colors.scrim
-        opacity: 0.55
+        color: "#000000"
+        opacity: root.store.mode === "full" ? 0.14 : 0.46
+        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
     }
 
-    // Bright interior of the region drag (clipped copy of the capture)
+    // Bright interior of region drag
     Item {
         x: root.selX
         y: root.selY
@@ -91,104 +83,134 @@ Item {
         }
     }
 
+    // Bright interior of hovered window
+    Item {
+        x: root.hovered?.x ?? 0
+        y: root.hovered?.y ?? 0
+        width: root.hovered?.w ?? 0
+        height: root.hovered?.h ?? 0
+        clip: true
+        visible: root.store.mode === "window" && root.hovered !== null
+
+        Image {
+            x: -(root.hovered?.x ?? 0)
+            y: -(root.hovered?.y ?? 0)
+            width: root.store.outputW
+            height: root.store.outputH
+            source: base.source
+            fillMode: Image.Stretch
+            asynchronous: false
+            cache: false
+        }
+    }
+
+    // Region frame
     Rectangle {
         x: root.selX - 1
         y: root.selY - 1
         width: root.selW + 2
         height: root.selH + 2
         color: "transparent"
-        radius: 12
+        radius: 6
         border.width: 2
-        border.color: Theme.colors.primary
+        border.color: Theme.accent
         visible: root.store.mode === "region" && root.dragging
     }
 
-    // Region size label
+    // Aim lines while dragging
     Rectangle {
-        x: Math.min(root.selX, root.store.outputW - width)
-        y: Math.max(0, root.selY - 34)
-        implicitWidth: sizeLabel.implicitWidth + 20
+        x: 0; y: Math.round(root.curY)
+        width: parent.width; height: 1
+        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+        visible: root.store.mode === "region" && root.dragging
+    }
+    Rectangle {
+        x: Math.round(root.curX); y: 0
+        width: 1; height: parent.height
+        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+        visible: root.store.mode === "region" && root.dragging
+    }
+
+    // Region dimensions badge
+    Rectangle {
+        x: Math.max(8, Math.min(root.selX, root.store.outputW - width - 8))
+        y: root.selY >= 36 ? (root.selY - 34) : Math.min(root.store.outputH - height - 8, root.selY + 8)
+        implicitWidth: sizeLabel.implicitWidth + 18
         implicitHeight: 26
         radius: 13
-        color: Theme.colors.layer1
-        border.width: 2
-        border.color: Theme.colors.primary
+        color: Theme.panelBg
+        border.width: 1
+        border.color: Theme.panelBorder
         visible: root.store.mode === "region" && root.dragging
 
-        StyledText {
+        Text {
             id: sizeLabel
             anchors.centerIn: parent
             text: Math.round(root.selW) + " × " + Math.round(root.selH)
-            font.pixelSize: Theme.font.size.xs
+            textFormat: Text.PlainText
+            color: Theme.textPrimary
+            font.family: Theme.fontFamily
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            font.features: ({ "tnum": 1 })
+            renderType: Text.QtRendering
         }
     }
 
-    // Window hover: bright frame + title tag
+    // Window hover highlight frame
     Rectangle {
         x: (root.hovered?.x ?? 0) - 1
         y: (root.hovered?.y ?? 0) - 1
         width: (root.hovered?.w ?? 0) + 2
         height: (root.hovered?.h ?? 0) + 2
-        color: ColorUtils.transparentize(Theme.colors.primary, 0.85)
+        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
         radius: 12
         border.width: 2
-        border.color: Theme.colors.primary
+        border.color: Theme.accent
         visible: root.store.mode === "window" && root.hovered !== null
     }
 
+    // Window hover title badge
     Rectangle {
-        x: Math.min(root.hoverX + 16, root.store.outputW - width)
-        y: Math.max(0, root.hoverY - 36)
+        x: Math.max(8, Math.min(root.hoverX + 16, root.store.outputW - width - 8))
+        y: Math.max(8, root.hoverY - 38)
         implicitWidth: Math.min(winLabel.implicitWidth + 20, 320)
         implicitHeight: 26
         radius: 13
-        color: Theme.colors.layer1
-        border.width: 2
-        border.color: Theme.colors.primary
+        color: Theme.panelBg
+        border.width: 1
+        border.color: Theme.panelBorder
         visible: root.store.mode === "window" && root.hovered !== null
 
-        StyledText {
+        Text {
             id: winLabel
             anchors.centerIn: parent
-            width: parent.width - 20
+            width: Math.min(implicitWidth, 300)
             text: root.hovered?.title ?? ""
-            font.pixelSize: Theme.font.size.xs
+            textFormat: Text.PlainText
             elide: Text.ElideRight
+            color: Theme.textPrimary
+            font.family: Theme.fontFamily
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            renderType: Text.QtRendering
         }
     }
 
-    // Fullscreen frame (no dim over the shot itself)
+    // Fullscreen perimeter frame
     Rectangle {
         anchors.fill: parent
         color: "transparent"
         border.width: 2
-        border.color: Theme.colors.primary
+        border.color: Theme.accent
         visible: root.store.mode === "full"
     }
 
-    // Aim lines while dragging (end-4 region selector pattern)
-    Rectangle {
-        x: 0
-        y: Math.round(root.curY)
-        width: parent.width
-        height: 1
-        color: ColorUtils.transparentize(Theme.colors.primary, 0.4)
-        visible: root.store.mode === "region" && root.dragging
-    }
-
-    Rectangle {
-        x: Math.round(root.curX)
-        y: 0
-        width: 1
-        height: parent.height
-        color: ColorUtils.transparentize(Theme.colors.primary, 0.4)
-        visible: root.store.mode === "region" && root.dragging
-    }
-
+    // Pointer interaction surface
     MouseArea {
         anchors.fill: parent
         hoverEnabled: root.store.mode === "window"
-        cursorShape: Qt.CrossCursor
+        cursorShape: root.store.mode === "region" ? Qt.CrossCursor : Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton
 
         onPressed: (event) => {
@@ -213,7 +235,7 @@ Item {
         onReleased: {
             if (root.store.mode === "region" && root.dragging) {
                 root.dragging = false;
-                if (root.selW >= Theme.screenshot.minSelect && root.selH >= Theme.screenshot.minSelect)
+                if (root.selW >= root.store.minSelect && root.selH >= root.store.minSelect)
                     root.captured(root.selX, root.selY, root.selW, root.selH);
             }
         }
@@ -226,45 +248,67 @@ Item {
         }
     }
 
-    // Mode picker + shutter, top and bottom centre
+    // Top-center macOS frosted mode switcher pill
     Rectangle {
+        id: modeBar
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: 24
-        implicitWidth: modeRow.implicitWidth + 24
-        implicitHeight: 48
-        radius: 0
-        color: Theme.colors.layer1
-        border.width: Theme.frame.line
-        border.color: Theme.colors.outline
+        anchors.topMargin: 42
+        implicitWidth: modeRow.implicitWidth + 10
+        implicitHeight: 44
+        radius: 14
+        color: Theme.panelBg
+        border.width: 1
+        border.color: Theme.panelBorder
 
-        RowLayout {
+        Row {
             id: modeRow
             anchors.centerIn: parent
             spacing: 4
 
             Repeater {
                 model: [
-                    { mode: "full", glyph: Theme.glyphs.shotFull },
-                    { mode: "region", glyph: Theme.glyphs.shotRegion },
-                    { mode: "window", glyph: Theme.glyphs.shotWindow }
+                    { mode: "full",   label: "Full",   hint: "F" },
+                    { mode: "region", label: "Region", hint: "R" },
+                    { mode: "window", label: "Window", hint: "W" }
                 ]
 
                 delegate: Rectangle {
+                    id: seg
                     required property var modelData
+                    readonly property bool active: root.store.mode === modelData.mode
 
-                    implicitWidth: 96
-                    implicitHeight: 36
-                    radius: 0
-                    color: root.store.mode === modelData.mode ? Theme.colors.primary
-                        : (modeMa.containsMouse ? Theme.colors.stateHover : "transparent")
+                    implicitWidth: segRow.implicitWidth + 24
+                    implicitHeight: 34
+                    radius: 10
+                    color: seg.active
+                        ? Theme.accent
+                        : (modeMa.containsMouse ? Theme.hoverBg : "transparent")
+                    Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
-                    StyledText {
+                    Row {
+                        id: segRow
                         anchors.centerIn: parent
-                        text: modelData.glyph
-                        font.family: Theme.font.icon
-                        font.pixelSize: 20
-                        color: root.store.mode === modelData.mode ? Theme.colors.fgPrimary : Theme.colors.fgLayer0
+                        spacing: 7
+
+                        ShotIcons {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 15
+                            height: 15
+                            kind: seg.modelData.mode
+                            strokeColor: seg.active ? Theme.accentInk : Theme.textPrimary
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: seg.modelData.label
+                            textFormat: Text.PlainText
+                            color: seg.active ? Theme.accentInk : Theme.textPrimary
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                            font.weight: seg.active ? Font.DemiBold : Font.Medium
+                            renderType: Text.QtRendering
+                        }
                     }
 
                     MouseArea {
@@ -272,46 +316,74 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.modePicked(modelData.mode)
+                        onClicked: root.modePicked(seg.modelData.mode)
                     }
                 }
             }
         }
     }
 
-    StyledText {
+    // Bottom hint pill (plus Capture shutter button for Fullscreen mode)
+    Row {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 100
-        text: root.store.mode === "window" ? "Click a window" : (root.store.mode === "region" ? "Drag a region" : "Fullscreen capture")
-        font.pixelSize: Theme.font.size.sm
-        color: Theme.colors.fgLayer0
-    }
+        anchors.bottomMargin: 28
+        spacing: 10
 
-    // Shutter for fullscreen mode (region/window capture on release/click)
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 40
-        implicitWidth: shutterLabel.implicitWidth + 40
-        implicitHeight: 48
-        radius: 0
-        color: Theme.colors.primary
-        visible: root.store.mode === "full"
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: hintText.implicitWidth + 24
+            implicitHeight: 34
+            radius: 17
+            color: Theme.panelBg
+            border.width: 1
+            border.color: Theme.panelBorder
 
-        StyledText {
-            id: shutterLabel
-            anchors.centerIn: parent
-            text: "Capture"
-            font.pixelSize: Theme.font.size.md
-            font.weight: Font.DemiBold
-            color: Theme.colors.fgPrimary
+            Text {
+                id: hintText
+                anchors.centerIn: parent
+                text: root.store.mode === "window"
+                    ? "Click a window · F/R/W switch · Esc cancel"
+                    : (root.store.mode === "region"
+                        ? "Drag a region · F/R/W switch · Esc cancel"
+                        : "Enter or Capture · F/R/W switch · Esc cancel")
+                textFormat: Text.PlainText
+                color: Theme.textSecondary
+                font.family: Theme.fontFamily
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                renderType: Text.QtRendering
+            }
         }
 
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.captured(0, 0, root.store.outputW, root.store.outputH)
+        Rectangle {
+            visible: root.store.mode === "full"
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: shutterLabel.implicitWidth + 32
+            implicitHeight: 34
+            radius: 17
+            color: shutterMa.containsMouse ? Theme.accentHover : Theme.accent
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            Text {
+                id: shutterLabel
+                anchors.centerIn: parent
+                text: "Capture"
+                textFormat: Text.PlainText
+                color: Theme.accentInk
+                font.family: Theme.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                renderType: Text.QtRendering
+            }
+
+            MouseArea {
+                id: shutterMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.captured(0, 0, root.store.outputW, root.store.outputH)
+            }
         }
     }
 }

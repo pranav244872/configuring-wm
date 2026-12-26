@@ -1,0 +1,2 @@
+module modules.notifications
+singleton NotificationService 1.0 NotificationService.qml

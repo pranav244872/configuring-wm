@@ -1,64 +1,21 @@
-# matugen config — wallpaper-derived Material 3 colours for the whole desktop.
-#
-# Triggered by the shell: WallpaperService.apply() -> `matugen image <path>`
-# (see ~/.config/quickshell, module `Scheme`). Run it by hand the same way:
-#   matugen image ~/Pictures/Wallpapers/<file> --type scheme-content --prefer darkness
-#
-# Outputs are the *live* paths this machine's configs already point at:
-#   hyprland -> ~/.config/hypr/modules/colors.lua   (hyprland.lua: colors = require("modules.colors"))
-#   kitty    -> ~/.config/kitty/colors.conf         (kitty.conf: include colors.conf)
-#   neovim   -> ~/.config/nvim/matugen-colors.json  (daedlock/matugen.nvim watches it)
-#
-# Dropped from the old configuring-wm set (no consumer on this machine any more,
-# all replaced by our quickshell UI): waybar, rofi, mako, swayosd, hyprlock, and
-# the base16 `neovim-colors.lua` -> matugen.lua that nothing required.
-#
-# btop, qt6ct and starship are generated for completeness (they were in the old
-# set) but those apps are not installed here yet — the files are inert until then.
+# Minimal matugen config — accent-only wallpaper colors for Kitty, Fish, and GTK.
+# Run manually the same way Quickshell triggers it:
+#   matugen image <wallpaper> --type scheme-content --source-color-index 0
 
 [config]
 mode = "dark"
 contrast = 0.0
 
-[templates.hyprland]
-input_path = "~/.config/matugen/templates/hyprland-colors.lua"
-output_path = "~/.config/hypr/modules/colors.lua"
-# The compositor only re-reads its config on a reload; verified that a reload
-# picks the new colours up and does not duplicate the shell (autostart uses
-# hl.on("hyprland.start"), which does not fire again).
-post_hook = "hyprctl reload"
-
 [templates.kitty]
 input_path = "~/.config/matugen/templates/kitty-colors.conf"
 output_path = "~/.config/kitty/colors.conf"
-post_hook = "pkill -SIGUSR1 -x kitty"
+post_hook = "pkill -SIGUSR1 -x kitty || true"
 
-[templates.neovim]
-input_path = "~/.config/matugen/templates/nvim-colors.json"
-output_path = "~/.config/nvim/matugen-colors.json"
-
-[templates.quickshell]
-input_path = "~/.config/matugen/templates/quickshell-colors.json"
-output_path = "~/.config/quickshell/colors.json"
+[templates.fish]
+input_path = "~/.config/matugen/templates/fish-colors.fish"
+output_path = "~/.config/fish/conf.d/matugen-colors.fish"
 
 [templates.gtk]
-# One canonical file; ~/.config/gtk-{3,4}.0/gtk.css are symlinks to it (the
-# adw-gtk3-dark GTK3 theme and libadwaita both read these named colours).
+# Canonical file symlinked from both gtk-3.0/gtk.css and gtk-4.0/gtk.css.
 input_path = "~/.config/matugen/templates/gtk-colors.css"
 output_path = "~/.config/gtk/gtk.css"
-
-[templates.qtct]
-input_path = "~/.config/matugen/templates/qtct-colors.conf"
-output_path = "~/.config/qt6ct/colors/matugen.conf"
-
-[templates.btop]
-input_path = "~/.config/matugen/templates/btop-colors.theme"
-output_path = "~/.config/btop/themes/matugen.theme"
-
-[templates.starship]
-input_path = "~/.config/matugen/templates/starship-colors.toml"
-output_path = "~/.config/starship.toml"
-
-[templates.opencode]
-input_path = "~/.config/matugen/templates/opencode-colors.json"
-output_path = "~/.config/opencode/themes/matugen.json"

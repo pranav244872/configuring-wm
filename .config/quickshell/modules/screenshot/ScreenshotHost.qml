@@ -1,15 +1,11 @@
-// Screenshot utility: Print captures the current output, then annotate
-// (pens + text) in-shell. Save / Copy / Discard are explicit; Print and Esc
-// always close immediately, unsaved work is dropped.
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import qs.modules
-import qs.modules.widgets
-import qs.modules.screenshot
-import qs.modules.bar
+import ".."
 
+// Screenshot & annotation overlay (must be declared LAST in shell.qml so it stacks
+// above all other WlrLayer.Overlay surfaces). Print captures via grim BEFORE opening.
 PanelWindow {
     id: host
 
@@ -33,6 +29,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell:screenshot"
     WlrLayershell.keyboardFocus: host.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     mask: Region {
@@ -41,15 +38,11 @@ PanelWindow {
 
     Component.onCompleted: {
         Quickshell.execDetached(["mkdir", "-p", "/tmp/quickshell-screenshot"]);
-        // Stale temps (e.g. qs was killed while the overlay was open)
         Quickshell.execDetached(["sh", "-c", "rm -f /tmp/quickshell-screenshot/shot-*.png /tmp/quickshell-screenshot/copy-*.png"]);
         picturesProbe.running = true;
     }
 
     function show() {
-        // Transient popups lose to capture: the tray menu is a later-created
-        // overlay that would stay on top of the selector. It holds no state.
-        TrayState.closeMenu();
         if (!host.open && !host.capturing)
             host.beginCapture();
     }
@@ -82,7 +75,7 @@ PanelWindow {
 
     Process {
         id: picturesProbe
-        command: ["sh", "-c", "d=$(xdg-user-dir PICTURES 2>/dev/null || true); [ -z \"$d\" ] && d=\"$HOME/Pictures\"; mkdir -p \"$d/Screenshots\"; printf %s \"$d/Screenshots\""]
+        command: ["sh", "-c", "d=$(xdg-user-dir PICTURES 2>/dev/null || true); if [ -z \"$d\" ] || [ \"$d\" = \"$HOME\" ]; then d=\"$HOME/Pictures\"; fi; mkdir -p \"$d/Screenshots\"; printf %s \"$d/Screenshots\""]
         stdout: StdioCollector {
             onStreamFinished: host.picturesDir = text.trim()
         }
@@ -99,8 +92,6 @@ PanelWindow {
     Process {
         id: grimProc
         property bool armed: false
-        stdout: StdioCollector {
-        }
         onRunningChanged: {
             if (!grimProc.running && grimProc.armed) {
                 grimProc.armed = false;
@@ -132,7 +123,7 @@ PanelWindow {
         let m = null;
         try {
             const ms = JSON.parse(text);
-            m = ms.find((x) => x.focused) ?? ms[0];
+            m = ms.find(x => x.focused) ?? ms[0];
         } catch (e) {
             m = null;
         }
@@ -140,12 +131,14 @@ PanelWindow {
             host.close();
             return;
         }
+        const matchScr = Quickshell.screens.find(s => s.name === m.name);
+        if (matchScr)
+            host.screen = matchScr;
         store.outputName = m.name;
         store.outputId = m.id;
         store.workspaceId = m.activeWorkspace?.id ?? -1;
         store.outputX = m.x;
         store.outputY = m.y;
-        // hyprctl reports physical pixels; overlay coordinates are logical
         const scale = m.scale || 1;
         store.outputW = Math.round(m.width / scale);
         store.outputH = Math.round(m.height / scale);
@@ -166,7 +159,7 @@ PanelWindow {
         host.open = true;
     }
 
-    // ---- window mode: pickable client rects on this output ----------------
+    // ---- window mode: active workspace clients on captured output ---------
 
     function refreshClients() {
         clientsProbe.command = ["hyprctl", "clients", "-j"];
@@ -182,7 +175,6 @@ PanelWindow {
                     continue;
                 if (c.monitor !== undefined && c.monitor !== store.outputId)
                     continue;
-                // hyprshot rule: only the captured output's active workspace
                 if (c.workspace && c.workspace.id !== store.workspaceId)
                     continue;
                 list.push({
@@ -199,7 +191,7 @@ PanelWindow {
         store.clients = list;
     }
 
-    // ---- modes -------------------------------------------------------------
+    // ---- modes & export ---------------------------------------------------
 
     function pickMode(mode) {
         store.mode = mode;
@@ -218,31 +210,32 @@ PanelWindow {
         store.applyCrop(x, y, w, h);
     }
 
-    // ---- export ------------------------------------------------------------
-
     function stampName() {
         return "screenshot-" + Qt.formatDateTime(new Date(), "yyyy-MM-dd-HHmmss") + ".png";
     }
 
     function save() {
+        store.widthMenuOpen = false;
         editor.body.commitEditor();
-        const path = (host.picturesDir || "/tmp") + "/" + host.stampName();
+        const dir = host.picturesDir || (Quickshell.env("HOME") + "/Pictures/Screenshots");
+        const path = dir + "/" + host.stampName();
         editor.body.grabToImage(function (r) {
             if (r.saveToFile(path)) {
-                store.status = "Saved";
+                store.status = "Saved to Screenshots";
                 statusTimer.restart();
             }
         });
     }
 
     function copy() {
+        store.widthMenuOpen = false;
         editor.body.commitEditor();
         const path = "/tmp/quickshell-screenshot/copy-" + Date.now() + ".png";
         editor.body.grabToImage(function (r) {
             if (r.saveToFile(path)) {
                 copyProc.command = ["sh", "-c", "wl-copy --type image/png < '" + path + "' && rm -f '" + path + "'"];
                 copyProc.running = true;
-                store.status = "Copied";
+                store.status = "Copied to clipboard";
                 statusTimer.restart();
             }
         });
@@ -250,11 +243,11 @@ PanelWindow {
 
     Timer {
         id: statusTimer
-        interval: 1400
+        interval: 1500
         onTriggered: store.status = ""
     }
 
-    // ---- overlay -----------------------------------------------------------
+    // ---- overlay ----------------------------------------------------------
 
     FocusScope {
         id: windowScope
@@ -308,10 +301,10 @@ PanelWindow {
             anchors.fill: parent
             visible: host.open
 
-            // Dimmed full capture behind the editor: context for the crop
+            // Dimmed full capture behind the editor
             Image {
                 anchors.fill: parent
-                source: store.imagePath ? "file://" + store.imagePath : ""
+                source: store.imagePath ? ("file://" + store.imagePath) : ""
                 fillMode: Image.Stretch
                 asynchronous: false
                 cache: false
@@ -320,20 +313,21 @@ PanelWindow {
 
             Rectangle {
                 anchors.fill: parent
-                color: Theme.colors.scrim
-                opacity: 0.55
+                color: "#000000"
+                opacity: 0.56
                 visible: store.stage === "annotate"
             }
 
-            // Crop origin marker on the backdrop: where the window came from
+            // Crop-origin marker on the dimmed backdrop
             Rectangle {
                 x: store.viewX
                 y: store.viewY
                 width: store.viewW
                 height: store.viewH
+                radius: 6
                 color: "transparent"
                 border.width: 1
-                border.color: ColorUtils.transparentize(Theme.colors.primary, 0.5)
+                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.5)
                 visible: store.stage === "annotate"
             }
 
@@ -344,7 +338,7 @@ PanelWindow {
                 onCloseRequested: host.close()
             }
 
-            // Dismiss the width menu on outside click (toolbar stays live)
+            // Dismiss width popover on outside click
             MouseArea {
                 anchors.fill: parent
                 visible: store.stage === "annotate" && store.widthMenuOpen
@@ -371,29 +365,44 @@ PanelWindow {
                 onDiscardRequested: host.close()
             }
 
-            StyledText {
+            // Status toast capsule above toolbar
+            Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 92
-                text: store.status
+                anchors.bottomMargin: 84
+                implicitWidth: toastText.implicitWidth + 24
+                implicitHeight: 30
+                radius: 15
+                color: Theme.panelBg
+                border.width: 1
+                border.color: Theme.panelBorder
                 visible: store.status !== ""
+
+                Text {
+                    id: toastText
+                    anchors.centerIn: parent
+                    text: store.status
+                    textFormat: Text.PlainText
+                    color: Theme.textPrimary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    renderType: Text.QtRendering
+                }
             }
         }
     }
 
     IpcHandler {
         target: "screenshot"
-
-        function toggle(): void {
-            host.toggleVisible();
-        }
-
-        function open(): void {
-            host.show();
-        }
-
-        function close(): void {
-            host.close();
+        function toggle(): void { host.toggleVisible(); }
+        function open(): void { host.show(); }
+        function close(): void { host.close(); }
+        function mode(m: string): void {
+            if (m === "full" || m === "region" || m === "window") {
+                if (host.open)
+                    host.pickMode(m);
+            }
         }
     }
 }

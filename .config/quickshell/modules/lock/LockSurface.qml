@@ -1,58 +1,100 @@
-// Per-output lock surface: the wallpaper (blurred, scrimmed) with the centred
-// formation card over it. Clicking anywhere refocuses the password field.
-//
-// The backdrop is a shared component, so the lock bench shows the same thing.
 import QtQuick
+import Quickshell
 import Quickshell.Wayland
-import qs.modules
-import qs.modules.lock
+import ".."
 
+// Per-output WlSessionLockSurface combining sharp backdrop + macOS Tahoe login UI
+// with smooth entrance and unlock animations.
 WlSessionLockSurface {
     id: root
 
     required property var lock
     required property LockAuth auth
+    signal suspendRequested()
+    signal finishUnlock()
 
-    // The surface's own colour must be transparent: the toolkit default is
-    // white, and the backdrop below paints the whole output.
+    property bool unlocking: false
+
     color: "transparent"
 
+    function playUnlock() {
+        if (root.unlocking)
+            return;
+        root.unlocking = true;
+        enterAnim.stop();
+        unlockAnim.restart();
+    }
+
+    ParallelAnimation {
+        id: enterAnim
+        NumberAnimation {
+            target: uiLayer; property: "opacity"; from: 0; to: 1; duration: 320
+            easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.effectsCurve
+        }
+        NumberAnimation {
+            target: uiLayer; property: "scale"; from: 1.05; to: 1.0; duration: 400
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: enterTranslate; property: "y"; from: -18; to: 0; duration: 420
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    ParallelAnimation {
+        id: unlockAnim
+        NumberAnimation { target: uiLayer; property: "opacity"; to: 0; duration: 200; easing.type: Easing.InCubic }
+        NumberAnimation { target: uiLayer; property: "scale";   to: 0.96; duration: 200; easing.type: Easing.InCubic }
+        NumberAnimation { target: bgLayer; property: "opacity"; to: 0; duration: 240; easing.type: Easing.InCubic }
+        onFinished: {
+            root.unlocking = false;
+            root.finishUnlock();
+        }
+    }
+
+    Component.onCompleted: enterAnim.restart()
+
     LockBackdrop {
+        id: bgLayer
         anchors.fill: parent
     }
 
     MouseArea {
         anchors.fill: parent
-        onPressed: card.forceInputFocus()
+        onPressed: uiLayer.forceInputFocus()
     }
 
-    LockCard {
-        id: card
-        anchors.centerIn: parent
-        width: 408
-        height: card.implicitHeight
+    LockContent {
+        id: uiLayer
+        anchors.fill: parent
+        backdropItem: bgLayer
         auth: root.auth
+        unlocking: root.unlocking
+        opacity: 0
+        scale: 1.05
+        transform: Translate { id: enterTranslate; y: -18 }
+        onSuspendRequested: root.suspendRequested()
+        onRebootRequested: Quickshell.execDetached(["systemctl", "reboot"])
+        onShutdownRequested: Quickshell.execDetached(["systemctl", "poweroff"])
     }
 
     Connections {
         target: root.lock
         function onSecureStateChanged() {
             if (root.lock.secure)
-                card.forceInputFocus();
+                uiLayer.forceInputFocus();
         }
     }
 
     Connections {
         target: root.auth
-        function onFlashMsg() {
-            card.forceInputFocus();
-        }
+        function onUnlocked() { root.playUnlock(); }
     }
 
     Timer {
-        interval: 150
-        running: true
+        interval: 200
+        running: !root.unlocking
         repeat: true
-        onTriggered: card.forceInputFocus()
+        onTriggered: uiLayer.forceInputFocus()
     }
 }

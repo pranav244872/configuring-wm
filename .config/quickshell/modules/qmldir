@@ -1,0 +1,6 @@
+singleton ColorScheme 1.0 ColorScheme.qml
+singleton Theme 1.0 Theme.qml
+singleton Caffeine 1.0 Caffeine.qml
+singleton ShellState 1.0 ShellState.qml
+singleton IdleConfig 1.0 IdleConfig.qml
+GlassRim 1.0 GlassRim.qml

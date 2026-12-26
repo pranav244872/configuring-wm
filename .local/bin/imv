@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET="${1:-.}"
+ABS_PATH="$(realpath -m -- "$TARGET")"
+
+if [[ ! -e "$ABS_PATH" ]]; then
+  echo "imv: path not found: $TARGET" >&2
+  exit 1
+fi
+
+exec qs ipc call imv open "$ABS_PATH"

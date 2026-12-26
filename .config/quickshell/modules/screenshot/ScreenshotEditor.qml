@@ -1,10 +1,8 @@
-// Stage 2: floating editor window. Titlebar moves it, the SE grip resizes
-// it (aspect locked); the body always shows exactly the captured crop.
 import QtQuick
-import qs.modules
-import qs.modules.widgets
-import qs.modules.screenshot
+import ".."
 
+// Stage 2: floating macOS Preview/Markup window. Titlebar moves it,
+// SE corner grip resizes it (aspect locked); body holds the exact crop.
 Item {
     id: root
 
@@ -12,55 +10,48 @@ Item {
     signal closeRequested()
     property alias body: body
 
-    // Titlebar drag state
     property real grabX: 0
     property real grabY: 0
-
-    // Resize drag state
     property real resizeStartX: 0
     property real resizeStartW: 0
 
-    readonly property int titleH: 36
-    readonly property int statusH: 28
-    readonly property int gripSize: 28
+    readonly property int titleH: 38
+    readonly property int statusH: 26
+    readonly property int gripSize: 24
+    readonly property int winRadius: 14
 
     x: root.store.winX
     y: root.store.winY
-    width: root.store.winW + 4
-    height: root.titleH + root.store.winH + root.statusH + 4
+    width: root.store.winW + 2
+    height: root.titleH + root.store.winH + root.statusH + 2
 
-    // Rounded shell chrome: 2px primary border, flat layer surfaces
+    // Soft ambient shadow behind window
     Rectangle {
         anchors.fill: parent
-        radius: 0
-        color: "transparent"
-        border.width: Theme.frame.line
-        border.color: Theme.colors.outline
+        anchors.topMargin: 6
+        radius: root.winRadius
+        color: Theme.shadowColor
     }
 
-    CornerTicks {
+    // Outer frosted chrome frame
+    Rectangle {
         anchors.fill: parent
+        radius: root.winRadius
+        color: Theme.panelBg
+        border.width: 1
+        border.color: Theme.panelBorder
     }
 
-    // Titlebar: flat layer1 with rounded top, drag to move the window
+    // Titlebar (drag to move, macOS red close dot on left)
     Rectangle {
         id: title
-        x: 2
-        y: 2
-        width: parent.width - 4
+        x: 1
+        y: 1
+        width: parent.width - 2
         height: root.titleH
-        color: Theme.colors.layer1
-        topLeftRadius: 0
-        topRightRadius: 0
-
-        StyledText {
-            anchors.left: parent.left
-            anchors.leftMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.store.viewW + " × " + root.store.viewH
-            font.pixelSize: Theme.font.size.xs
-            color: Theme.colors.subtext
-        }
+        color: "transparent"
+        topLeftRadius: root.winRadius - 1
+        topRightRadius: root.winRadius - 1
 
         MouseArea {
             anchors.fill: parent
@@ -75,100 +66,139 @@ Item {
             }
         }
 
-        // Close: glyph centred inside the click box, hover feedback
-        MouseArea {
-            id: closeMa
-            anchors.right: parent.right
+        // macOS close traffic light button
+        Rectangle {
+            id: closeDot
+            anchors.left: parent.left
+            anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
-            width: 36
-            height: 36
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.closeRequested()
+            width: 13
+            height: 13
+            radius: 7
+            color: closeMa.pressed ? "#E0443E" : "#FF5F57"
+            border.width: 1
+            border.color: Qt.rgba(0, 0, 0, 0.22)
 
-            Rectangle {
+            ShotIcons {
                 anchors.centerIn: parent
-                width: 26
-                height: 26
-                radius: 13
-                color: parent.containsMouse ? Theme.colors.stateHover : "transparent"
+                width: 7
+                height: 7
+                kind: "close"
+                strokeColor: "#4D0000"
+                opacity: closeMa.containsMouse ? 0.9 : 0
+                Behavior on opacity { NumberAnimation { duration: 100 } }
             }
 
-            StyledText {
-                anchors.centerIn: parent
-                text: Theme.glyphs.shotDiscard
-                font.family: Theme.font.icon
-                font.pixelSize: 18
-                color: Theme.colors.fgLayer0
+            MouseArea {
+                id: closeMa
+                anchors.fill: parent
+                anchors.margins: -5
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.closeRequested()
             }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: root.store.viewW + " × " + root.store.viewH
+            textFormat: Text.PlainText
+            color: Theme.textPrimary
+            font.family: Theme.fontFamily
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            font.features: ({ "tnum": 1 })
+            renderType: Text.QtRendering
+        }
+
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            text: Math.round(root.store.zoom * 100) + "%"
+            textFormat: Text.PlainText
+            color: Theme.textTertiary
+            font.family: Theme.fontFamily
+            font.pixelSize: 11
+            font.features: ({ "tnum": 1 })
+            renderType: Text.QtRendering
+        }
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: Theme.divider
         }
     }
 
-    // Crop body: the export target (Save/Copy grab exactly this)
+    // Rectangular crop export target (Save/Copy grab exactly this)
     AnnotationStage {
         id: body
-        x: 2
-        y: 2 + root.titleH
-        width: parent.width - 4
+        x: 1
+        y: 1 + root.titleH
+        width: parent.width - 2
         height: root.store.winH
         store: root.store
     }
 
-    // Status bar mirrors the titlebar so the chrome is balanced top/bottom
+    // Bottom status bar with rounded lower corners and resize grip
     Rectangle {
-        x: 2
-        y: parent.height - 2 - root.statusH
-        width: parent.width - 4
+        x: 1
+        y: parent.height - 1 - root.statusH
+        width: parent.width - 2
         height: root.statusH
-        color: Theme.colors.layer1
-        bottomLeftRadius: 0
-        bottomRightRadius: 0
+        color: "transparent"
+        bottomLeftRadius: root.winRadius - 1
+        bottomRightRadius: root.winRadius - 1
 
-        // Divider between the crop and the status bar
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             height: 1
-            color: Theme.colors.outline
+            color: Theme.divider
         }
 
-        StyledText {
+        Text {
             anchors.left: parent.left
             anchors.leftMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            text: Math.round(root.store.zoom * 100) + "%"
-            font.pixelSize: Theme.font.size.xs
-            color: Theme.colors.subtext
+            text: "B Pen · T Text · [ ] Width · Ctrl+Z Undo"
+            textFormat: Text.PlainText
+            color: Theme.textTertiary
+            font.family: Theme.fontFamily
+            font.pixelSize: 11
+            renderType: Text.QtRendering
         }
 
-        StyledText {
+        Text {
             anchors.right: parent.right
-            anchors.rightMargin: 36
+            anchors.rightMargin: 30
             anchors.verticalCenter: parent.verticalCenter
             text: "Drag to move · Corner to resize"
-            font.pixelSize: Theme.font.size.xs
-            color: ColorUtils.transparentize(Theme.colors.subtext, 0.4)
+            textFormat: Text.PlainText
+            color: Theme.textTertiary
+            font.family: Theme.fontFamily
+            font.pixelSize: 11
+            renderType: Text.QtRendering
         }
     }
 
-    // SE resize grip, aspect locked (full strength on hover only)
-    StyledText {
+    // SE resize grip (aspect locked)
+    ShotIcons {
         x: parent.width - root.gripSize - 2
         y: parent.height - root.gripSize - 2
-        width: root.gripSize
-        height: root.gripSize
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: Theme.glyphs.shotResize
-        font.family: Theme.font.icon
-        font.pixelSize: 18
-        color: Theme.colors.primary
-        opacity: gripMa.containsMouse ? 1 : 0.5
+        width: root.gripSize - 4
+        height: root.gripSize - 4
+        kind: "resize"
+        strokeColor: gripMa.containsMouse ? Theme.accent : Theme.textTertiary
 
         MouseArea {
             id: gripMa
             anchors.fill: parent
+            anchors.margins: -3
             hoverEnabled: true
             cursorShape: Qt.SizeFDiagCursor
             onPressed: (event) => {

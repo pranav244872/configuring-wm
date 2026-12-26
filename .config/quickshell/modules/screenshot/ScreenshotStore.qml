@@ -1,9 +1,14 @@
-// Screenshot working state: crop view, annotations, tool selection.
 import QtQuick
-import qs.modules
 
+// Screenshot working state: crop view, annotations, tool selection.
 QtObject {
     id: root
+
+    readonly property var penColors: [
+        "#FF453A", "#FF9F0A", "#FFD60A", "#30D158", "#0A84FF", "#FFFFFF", "#1D1D1F"
+    ]
+    readonly property var penWidths: [2, 4, 8]
+    readonly property int minSelect: 8
 
     property string mode: "region"    // full | region | window
     property string stage: "idle"     // idle | capture | select | annotate
@@ -17,19 +22,18 @@ QtObject {
     property int outputW: 0
     property int outputH: 0
 
-    // Crop view in overlay coordinates (fixed once captured)
+    // Crop view in logical output coordinates
     property int viewX: 0
     property int viewY: 0
     property int viewW: 0
     property int viewH: 0
 
-    // Floating editor window (display coordinates, aspect follows the crop).
-    // Chrome: 2px frame + 36px titlebar + 28px status bar.
-    readonly property int chromeH: 68
+    // Floating editor chrome: 38px titlebar + 26px status bar + 2px frame.
+    readonly property int chromeH: 66
     property int winX: 0
     property int winY: 0
     property int winW: 0
-    readonly property int winH: root.winW * root.viewH / Math.max(1, root.viewW)
+    readonly property int winH: Math.round(root.winW * root.viewH / Math.max(1, root.viewW))
     readonly property real zoom: root.winW / Math.max(1, root.viewW)
 
     property var clients: []          // {x, y, w, h, title}
@@ -40,10 +44,10 @@ QtObject {
     property int selectedTextSeq: -1
 
     property string tool: "pen"       // pen | text
-    property color penColor: Theme.screenshot.penColors[0]
-    property int penWidth: Theme.screenshot.penWidths[1]
+    property color penColor: "#FF453A"
+    property int penWidth: 4
     property bool widthMenuOpen: false
-    property int textSize: Theme.font.size.md
+    property int textSize: 18
     property string status: ""
 
     function resetAnnotations() {
@@ -68,8 +72,7 @@ QtObject {
     }
 
     function applyCrop(x, y, w, h) {
-        // Clamp to the output: an overshooting drag would otherwise store a
-        // negative/overflowing rect, which renders as a gap strip in the crop.
+        // Clamp to the output so overshooting drags never store negative rects.
         x = Math.max(0, Math.min(root.outputW - 1, Math.round(x)));
         y = Math.max(0, Math.min(root.outputH - 1, Math.round(y)));
         w = Math.max(1, Math.min(root.outputW - x, Math.round(w)));
@@ -83,24 +86,23 @@ QtObject {
         root.stage = "annotate";
     }
 
-    // Editor window starts at the crop size (capped to fit), centred
     function centerWindow() {
-        const fit = Math.min(1, root.outputW / Math.max(1, root.viewW),
-                                (root.outputH - 120) / Math.max(1, root.viewH));
-        root.winW = Math.max(240, Math.round(root.viewW * fit));
+        const fit = Math.min(1, (root.outputW - 64) / Math.max(1, root.viewW),
+                                (root.outputH - 168) / Math.max(1, root.viewH));
+        root.winW = Math.max(260, Math.round(root.viewW * fit));
         root.winX = Math.round((root.outputW - root.winW) / 2);
-        root.winY = Math.round((root.outputH - root.winH - root.chromeH) / 2);
+        root.winY = Math.max(24, Math.round((root.outputH - root.winH - root.chromeH - 56) / 2));
     }
 
     function moveWindow(dx, dy) {
-        root.winX = Math.max(0, Math.min(root.outputW - root.winW, root.winX + dx));
-        root.winY = Math.max(0, Math.min(root.outputH - root.winH - root.chromeH, root.winY + dy));
+        root.winX = Math.max(0, Math.min(root.outputW - root.winW, Math.round(root.winX + dx)));
+        root.winY = Math.max(0, Math.min(root.outputH - root.winH - root.chromeH, Math.round(root.winY + dy)));
     }
 
     function resizeWindow(newW) {
         const aspect = root.viewH / Math.max(1, root.viewW);
-        const maxW = Math.min(root.outputW, (root.outputH - root.chromeH) / Math.max(0.01, aspect));
-        root.winW = Math.max(240, Math.min(Math.round(maxW), Math.round(newW)));
+        const maxW = Math.min(root.outputW - 16, (root.outputH - root.chromeH - 16) / Math.max(0.01, aspect));
+        root.winW = Math.max(260, Math.min(Math.round(maxW), Math.round(newW)));
         root.winX = Math.max(0, Math.min(root.outputW - root.winW, root.winX));
         root.winY = Math.max(0, Math.min(root.outputH - root.winH - root.chromeH, root.winY));
     }
@@ -150,8 +152,7 @@ QtObject {
     function moveText(i, dx, dy) {
         if (i < 0 || i >= root.texts.length)
             return;
-        // No rounding here: at high zoom a mousemove is a fraction of a crop
-        // pixel, and rounding every event eats the movement.
+        // Keep float coordinates so sub-pixel steps at high zoom don't stick.
         const t = root.texts[i];
         t.x = t.x + dx;
         t.y = t.y + dy;
@@ -165,18 +166,15 @@ QtObject {
         root.textsChanged();
     }
 
-    function selectedIndex() {
-        for (let i = 0; i < root.texts.length; i++) {
-            if (root.texts[i].seq === root.selectedTextSeq)
-                return i;
-        }
-        return -1;
-    }
-
     function cycleWidth(dir) {
-        const ws = Theme.screenshot.penWidths;
-        const i = Math.max(0, ws.indexOf(root.penWidth));
-        root.penWidth = ws[Math.max(0, Math.min(ws.length - 1, i + dir))];
+        const ws = root.penWidths;
+        let idx = 0;
+        let best = Math.abs(ws[0] - root.penWidth);
+        for (let i = 1; i < ws.length; i++) {
+            const d = Math.abs(ws[i] - root.penWidth);
+            if (d < best) { best = d; idx = i; }
+        }
+        root.penWidth = ws[Math.max(0, Math.min(ws.length - 1, idx + dir))];
     }
 
     function undo() {
@@ -217,6 +215,7 @@ QtObject {
         root.clients = [];
         root.resetAnnotations();
         root.tool = "pen";
+        root.widthMenuOpen = false;
         root.status = "";
     }
 }

@@ -1,40 +1,21 @@
-// Wallpaper thumbnails: an ffmpeg-generated JPEG cache for the picker strip.
-//
-// PNG decode is not size-scalable, so the carousel's `sourceSize` still decoded
-// the whole 4 MB file: 142-308 ms per slide on this machine (measured
-// 2026-10-19), which is exactly the stall browsing hit. A 448x252 JPEG decodes
-// in a few ms. ImageMagick is not installed, and end-4's generator needs it --
-// but ffmpeg is already here for screenshots, so the cache is built with that.
-//
-// The pass is idempotent: a thumb is only rewritten when the source is newer,
-// so it is cheap to re-run whenever the library changes. `thumbs` maps source
-// path -> thumb path for the slides to bind to; a source without a thumb (first
-// run, still generating) keeps the full image.
 pragma Singleton
-
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.modules.wallpaper
 
+// Cached 448x252 JPEG thumbnails built with ffmpeg so browsing stays instant on HDD.
 QtObject {
     id: root
 
     readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME")
-                                        || (Quickshell.env("HOME") + "/.cache"))
-                                       + "/quickshell/wallpaper-thumbs"
-
-    // Slide is 224x126 at DPR 1; build at 2x so a scaled display stays sharp.
+        || (Quickshell.env("HOME") + "/.cache")) + "/quickshell/wallpaper-thumbs"
     readonly property int thumbWidth: 448
     readonly property int thumbHeight: 252
 
-    // Source path -> thumb path. Replaced wholesale after every pass.
     property var thumbs: ({})
     property bool generating: false
     property bool pending: false
 
-    // md5 of the absolute path names the file, like end-4's freedesktop-style
-    // cache; rebuilding only when the source is newer keeps the pass repeatable.
     readonly property string script:
         'd="$1"; o="$2"; mkdir -p "$o"; ' +
         'for f in "$d"/*; do ' +
@@ -52,7 +33,6 @@ QtObject {
 
     readonly property Process generator: Process {
         command: ["sh", "-c", root.script, "sh", WallpaperService.libraryPath, root.cacheDir]
-
         stdout: StdioCollector {
             onStreamFinished: {
                 const map = {};
@@ -65,7 +45,6 @@ QtObject {
                 root.thumbs = map;
             }
         }
-
         onExited: {
             root.generating = false;
             if (root.pending) {
@@ -73,18 +52,12 @@ QtObject {
                 root.refresh();
             }
         }
-
         Component.onCompleted: root.refresh()
     }
 
-    // The library lists asynchronously; the first pass usually runs on an empty
-    // folder, so re-run when the count settles.
     readonly property Connections libraryWatch: Connections {
         target: WallpaperService.folder
-
-        function onCountChanged() {
-            root.refresh();
-        }
+        function onCountChanged() { root.refresh(); }
     }
 
     function refresh() {
@@ -96,7 +69,6 @@ QtObject {
         root.generator.running = true;
     }
 
-    // "" when the source has no thumbnail yet -- the caller falls back to it.
     function pathFor(sourcePath) {
         const thumb = root.thumbs[String(sourcePath)];
         return thumb ? String(thumb) : "";

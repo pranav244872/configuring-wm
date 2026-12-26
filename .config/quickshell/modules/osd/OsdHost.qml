@@ -1,299 +1,350 @@
-// OSD host: a bottom-centre pill that reports volume / brightness changes.
-//
-// Integration follows end-4/dots-hyprland:
-//
-//   volume      reactive - we watch the default PipeWire sink, so *any* change
-//               shows the pill (XF86Audio* binds, pavucontrol, pactl, ...).
-//               The *value* is read with wpctl, because PwNode's volume is only
-//               a factor over the sink's base volume (it exceeds 1.0 and isn't
-//               what the user hears). One tiny process, only on change.
-//   brightness  IPC - the keybind changes brightness and then calls us:
-//               XF86MonBrightnessUp -> brightnessctl ... ; qs ipc call osd brightness
-//
-// Nothing polls.
-//
-// API notes (verified against the quickshell 0.3.2 source, see gotchas.md):
-//   * PanelWindow has no `opacity` / `y` -> animate the child item instead.
-//   * IpcHandler functions must declare their types or they are not registered.
-//   * Process stdout is a parser object (StdioCollector), not a string property.
-//   * PipeWire volume/muted live on `node.audio` and are only valid once the
-//     node is bound through a PwObjectTracker.
-
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
-import qs.modules
-import qs.modules.widgets
-import qs.modules.osd
+import Quickshell.Wayland
+import ".."
+import "../topbar"
 
+// Top-right macOS Tahoe frosted glass HUD for Volume, Brightness, and Caps Lock.
+// Volume is reactive via PipeWire; Brightness & Caps Lock trigger via IPC from keybinds.
 PanelWindow {
     id: host
 
-    property string label: ""
-    property string glyph: ""
+    property string kind: "volume"    // "volume" | "brightness" | "capslock"
     property real value: 0
     property bool muted: false
+    property bool capsOn: false
     property bool showing: false
-
-    // ---- mouse control state ----
-    property bool dragging: false      // the user is dragging the slider
-    property bool pointerOn: false     // pointer is on the slider (hover or drag)
-    readonly property bool interactive: label !== ""
-
-    // No horizontal anchor = the layer-shell spec centers the surface.
-    anchors {
-        bottom: true
-    }
-
-    margins {
-        bottom: Theme.sizes.osdBottom
-    }
-
-    implicitWidth: Theme.sizes.osdWidth
-    implicitHeight: Theme.sizes.osdHeight
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-
-    // Clicks must pass through while the pill is hidden.
-    //
-    // The window is always on screen at a fixed size, and `opacity: 0` does
-    // NOT stop Qt delivering input - so without this the invisible pill still
-    // sits over the bottom-centre of the screen and its MouseArea fires
-    // `userMoved()`, which both re-shows the OSD *and* writes a new
-    // volume/brightness. A stray click near the bottom edge changed the volume.
-    //
-    // `mask` is quickshell's clickthrough region (windowinterface.hpp): with
-    // `Combine` the region is what stays clickable, with `Xor` it is what
-    // becomes *un*clickable. `content` fills the window, so Xor leaves an
-    // empty clickable area - i.e. everything falls through to the window
-    // below. Rendering is unaffected either way.
-    mask: Region {
-        item: content
-        intersection: host.showing ? Intersection.Combine : Intersection.Xor
-    }
-
-    // Fade + a small rise. PanelWindow itself can't be animated, so this wrapper
-    // carries the motion and the pill lives inside it.
-    Item {
-        id: content
-
-        anchors.fill: parent
-
-        opacity: host.showing ? 1 : 0
-        y: host.showing ? 0 : 12
-
-        // One animation object, with duration/curve bound to `showing`: a
-        // Behavior cannot swap its animation while it is running (Qt warns
-        // "Cannot change the animation assigned to a Behavior").
-        Behavior on opacity {
-            NumberAnimation {
-                duration: host.showing ? Theme.animation.enterDuration
-                                       : Theme.animation.exitDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: host.showing ? Theme.animation.curveOut
-                                                 : Theme.animation.curveIn
-            }
-        }
-        Behavior on y {
-            NumberAnimation {
-                duration: host.showing ? Theme.animation.enterDuration
-                                       : Theme.animation.exitDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: host.showing ? Theme.animation.curveOut
-                                                 : Theme.animation.curveIn
-            }
-        }
-
-        OsdIndicator {
-            id: indicator
-            anchors.centerIn: parent
-            label: host.label
-            glyph: host.glyph
-            value: host.value
-            muted: host.muted
-            locked: !host.interactive
-
-            onPointerOnSliderChanged: {
-                host.pointerOn = indicator.pointerOnSlider;
-                if (indicator.pointerOnSlider)
-                    host.keepAlive();
-            }
-            onSliderValueChanged: newValue => host.userMoved(newValue)
-            onSliderDragFinished: host.userReleased()
-        }
-    }
-
-    Timer {
-        id: hideTimer
-        interval: 1400
-        onTriggered: if (!host.dragging && !host.pointerOn)
-                          host.showing = false
-    }
-
-    function keepAlive() {
-        if (showing)
-            hideTimer.restart();
-    }
-
-    // ---- volume (reactive trigger, wpctl for the number) -----------------
-    property var sink: Pipewire.defaultAudioSink
-
-    // Mandatory: without this the audio properties read as 0/undefined.
-    PwObjectTracker {
-        objects: host.sink ? [host.sink] : []
-    }
-
-    property real nodeVolume: (sink && sink.audio) ? (sink.audio.volume ?? -1) : -1
-    property bool nodeMuted: (sink && sink.audio) ? (sink.audio.muted ?? false) : false
-
-    onNodeVolumeChanged: if (nodeVolume >= 0 && !dragging)
-                              volumeProbe.running = true;
-    onNodeMutedChanged: if (nodeVolume >= 0 && !dragging)
-                             volumeProbe.running = true;
-
-    Process {
-        id: volumeProbe
-        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
-
-        stdout: StdioCollector {
-            id: volumeOut
-            onStreamFinished: host.applyVolume(volumeOut.text)
-        }
-    }
-
     property bool ready: false
 
+    readonly property string headerLabel: {
+        if (kind === "brightness") return "Display";
+        const out = ShellState.activeOutputLabel;
+        return (out && out.length > 0 && out !== "No Output") ? out : "Sound";
+    }
+
+    anchors { top: true; right: true }
+    margins { top: 40; right: 12 }
+    implicitWidth: 320
+    implicitHeight: 72
+    visible: host.showing || osdCard.opacity > 0.01
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell:osd"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    BackgroundEffect.blurRegion: Region { item: osdCard; radius: osdCard.radius }
+    mask: Region {}
+
+    onShowingChanged: {
+        if (showing) {
+            hideAnim.stop();
+            showAnim.restart();
+        } else {
+            showAnim.stop();
+            hideAnim.restart();
+        }
+    }
+
+    ParallelAnimation {
+        id: showAnim
+        NumberAnimation {
+            target: osdCard; property: "opacity"; to: 1; duration: 140
+            easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.effectsCurve
+        }
+        NumberAnimation {
+            target: osdCard; property: "scale"; to: 1.0; duration: 220
+            easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.spatialCurve
+        }
+        NumberAnimation {
+            target: osdCard; property: "y"; to: 0; duration: 220
+            easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.spatialCurve
+        }
+    }
+
+    ParallelAnimation {
+        id: hideAnim
+        NumberAnimation { target: osdCard; property: "opacity"; to: 0; duration: 160; easing.type: Easing.InCubic }
+        NumberAnimation { target: osdCard; property: "scale"; to: 0.94; duration: 160; easing.type: Easing.InCubic }
+        NumberAnimation { target: osdCard; property: "y"; to: -6; duration: 160; easing.type: Easing.InCubic }
+    }
+
     Timer {
-        id: startupGuard
         interval: 1200
         running: true
         onTriggered: host.ready = true
     }
 
-    function applyVolume(text) {
-        const match = /Volume:\s*([0-9.]+)/.exec(text);
-        if (!match || dragging)
-            return;
-        value = Math.max(0, Math.min(1, parseFloat(match[1])));
-        muted = /\[MUTED\]/.test(text);
-        label = muted ? "Muted" : "Volume";
-        glyph = Icons.volume(value, muted);
-        if (host.ready) {
-            showing = true;
-            hideTimer.restart();
+    Timer {
+        id: hideTimer
+        interval: 1500
+        onTriggered: host.showing = false
+    }
+
+    // ---- Volume (reactive via PipeWire default sink, real % from wpctl) ----
+    property var sink: Pipewire.defaultAudioSink
+    PwObjectTracker {
+        objects: host.sink ? [host.sink] : []
+    }
+
+    readonly property real _nodeVol: (sink && sink.audio) ? (sink.audio.volume ?? -1) : -1
+    readonly property bool _nodeMuted: (sink && sink.audio) ? (sink.audio.muted ?? false) : false
+    on_NodeVolChanged: if (_nodeVol >= 0) volumeProbe.running = true
+    on_NodeMutedChanged: if (_nodeVol >= 0) volumeProbe.running = true
+
+    Process {
+        id: volumeProbe
+        command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = /Volume:\s*([0-9.]+)/.exec(text);
+                if (!m) return;
+                host.value = Math.max(0, Math.min(1, parseFloat(m[1])));
+                host.muted = /\[MUTED\]/.test(text);
+                if (host.ready && !ShellState.controlsOpen && !ShellState.draggingVolume) {
+                    host.kind = "volume";
+                    host.showing = true;
+                    hideTimer.restart();
+                }
+            }
         }
     }
 
-    // ---- brightness (IPC from the keybind) ------------------------------
-    // `brightnessctl get` returns RAW units on sysfs backlights (this laptop:
-    // intel_backlight, 0..26666) and version 0.5 has no percentage mode, so we
-    // scale against max_brightness ourselves and print the percentage.
+    // ---- Brightness (IPC from keybinds) ----
     Process {
         id: brightnessProbe
-        command: ["sh", "-c",
-                  "b=$(brightnessctl get) || exit 1; " +
-                  "m=$(cat /sys/class/backlight/*/max_brightness 2>/dev/null | head -1); " +
-                  "[ -z \"$m\" ] && m=1; " +
-                  "echo $(( (b * 100 + m / 2) / m ))"]
-
+        command: ["sh", "-c", "b=$(brightnessctl get 2>/dev/null) || exit 1; m=$(cat /sys/class/backlight/*/max_brightness 2>/dev/null | head -1); [ -z \"$m\" ] && m=1; echo $(( (b * 100 + m / 2) / m ))"]
         stdout: StdioCollector {
-            id: brightnessOut
-            onStreamFinished: host.applyBrightness(brightnessOut.text)
+            onStreamFinished: {
+                const m = /([0-9.]+)/.exec(text);
+                if (!m) return;
+                host.value = Math.max(0, Math.min(100, parseFloat(m[1]))) / 100;
+                host.muted = false;
+                if (!ShellState.controlsOpen && !ShellState.draggingBrightness) {
+                    host.kind = "brightness";
+                    host.showing = true;
+                    hideTimer.restart();
+                }
+            }
         }
     }
 
-    function applyBrightness(text) {
-        const match = /([0-9.]+)/.exec(text);
-        if (!match || dragging)
-            return;
-        value = Math.max(0, Math.min(100, parseFloat(match[1]))) / 100;
-        muted = false;
-        label = "Brightness";
-        glyph = Icons.brightness(value);
-        showing = true;
-        hideTimer.restart();
-    }
-
-    // ---- writing values the user picked by dragging --------------------
-    // Volume and brightness are written with the same tools our *reads* use
-    // (wpctl / brightness.sh). Writing PipeWire's node volume directly - what
-    // DankMaterialShell and caelestia do - would be wrong on hardware-volume
-    // devices like our headset: the node factor is not the percentage you hear.
-    //
-    // A drag emits ~100 position events/second, so writes are coalesced into
-    // one every WRITE_INTERVAL ms, and release applies the last one at once
-    // (same live/final split as DMS's sliderValueChanged/sliderDragFinished).
-
-    readonly property int writeInterval: 50
-
-    // Dragging the slider sets a level AND unmutes (same rule as the volume
-    // keys); the release probe then confirms what actually landed.
-    Process {
-        id: volumeWriter
-        command: ["sh", "-c", "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ " + Math.round(host.value * 100) + "%"]
-    }
-
-    Process {
-        id: brightnessWriter
-        command: ["sh", "/home/pranav/.config/hypr/scripts/brightness.sh",
-                  "set", String(Math.round(host.value * 100))]
-    }
-
+    // ---- Caps Lock (IPC from non-consuming keybind; brief delay lets kernel toggle LED) ----
     Timer {
-        id: writeTimer
-        interval: host.writeInterval
-        onTriggered: host.writeValue()
+        id: capsDelay
+        interval: 45
+        onTriggered: capsProbe.running = true
     }
 
-    function writeValue() {
-        if (label === "Brightness")
-            brightnessWriter.running = true;
-        else
-            volumeWriter.running = true;
-    }
-
-    // Live feedback: the UI follows the pointer immediately, the write follows
-    // on the coalescing timer.
-    function userMoved(newValue) {
-        dragging = true;
-        value = Math.max(0, Math.min(1, newValue));
-        if (label === "Brightness") {
-            glyph = Icons.brightness(value);
-        } else {
-            muted = false;
-            label = "Volume";
-            glyph = Icons.volume(value, false);
+    Process {
+        id: capsProbe
+        command: ["sh", "-c", "cat /sys/class/leds/*capslock*/brightness 2>/dev/null | head -n1"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const v = text.trim();
+                if (v === "") return;
+                host.kind = "capslock";
+                host.capsOn = (v !== "0");
+                host.showing = true;
+                hideTimer.restart();
+            }
         }
-        showing = true;
-        writeTimer.restart();
     }
 
-    function userReleased() {
-        dragging = false;
-        writeTimer.stop();
-        writeValue();
-        keepAlive();
-        // Reconcile with reality: the panel quantises steps, so read back
-        // what actually landed.
-        if (label === "Brightness")
-            brightnessProbe.running = true;
-        else
-            volumeProbe.running = true;
-    }
-
-    // ---- external triggers (from the Hyprland keybinds) -----------------
     IpcHandler {
         target: "osd"
+        function brightness(): void { brightnessProbe.running = true; }
+        function volume(): void { host.ready = true; volumeProbe.running = true; }
+        function capslock(): void { capsDelay.restart(); }
+    }
 
-        function brightness(): void {
-            brightnessProbe.running = true;
+    Rectangle {
+        id: osdCard
+        anchors.right: parent.right
+        y: -6
+        opacity: 0
+        scale: 0.94
+        transformOrigin: Item.TopRight
+        width: host.kind === "capslock" ? (capsRow.implicitWidth + 32) : 320
+        height: host.kind === "capslock" ? 46 : 72
+        radius: host.kind === "capslock" ? 23 : 22
+        color: Theme.panelBg
+        clip: true
+
+        Behavior on width {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.spatialCurve
+            }
+        }
+        Behavior on height {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.spatialCurve
+            }
+        }
+        Behavior on radius {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Theme.spatialCurve
+            }
         }
 
-        // Refresh the volume readout without changing anything.
-        function volume(): void {
-            host.ready = true;
-            volumeProbe.running = true;
+        GlassRim {
+            anchors.fill: parent
+            radius: osdCard.radius
+            z: 10
+        }
+
+        // Two-row macOS Tahoe Volume / Brightness HUD
+        Column {
+            visible: host.kind !== "capslock"
+            anchors.fill: parent
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            anchors.topMargin: 11
+            anchors.bottomMargin: 11
+            spacing: 10
+
+            Item {
+                width: parent.width
+                height: 20
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.right: pctText.left
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: host.headerLabel
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: Theme.textPrimary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                    renderType: Text.QtRendering
+                }
+
+                Text {
+                    id: pctText
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Math.round(host.value * 100) + "%"
+                    textFormat: Text.PlainText
+                    color: host.muted ? Theme.textTertiary : Theme.textSecondary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    font.features: ({ "tnum": 1 })
+                    renderType: Text.QtRendering
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: 18
+
+                StatusIcons {
+                    id: lowIcon
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 13
+                    height: 13
+                    kind: host.kind === "brightness" ? "sunSmall" : (host.muted ? "mute" : "volumeLow")
+                    strokeColor: Theme.textSecondary
+                }
+
+                Rectangle {
+                    anchors.left: lowIcon.right
+                    anchors.leftMargin: 10
+                    anchors.right: highIcon.left
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 6
+                    radius: 3
+                    color: Theme.sliderTrack
+                    border.width: 1
+                    border.color: Theme.sliderTrackBorder
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: Math.max(0, Math.min(parent.width, parent.width * host.value))
+                        radius: 3
+                        color: host.muted ? Theme.pillInactiveBg : "#F5F5F7"
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: 95
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.effectsCurve
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: 2
+                            anchors.rightMargin: 2
+                            height: 1
+                            radius: 1
+                            color: "#50ffffff"
+                        }
+                    }
+                }
+
+                StatusIcons {
+                    id: highIcon
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 15
+                    height: 15
+                    kind: host.kind === "brightness" ? "sunHuge" : "volume"
+                    level: host.kind === "brightness" ? 1.0 : Math.max(0.55, host.value)
+                    muted: host.muted
+                    strokeColor: host.muted ? Theme.textTertiary : Theme.textPrimary
+                }
+            }
+        }
+
+        // Compact Caps Lock pill
+        Row {
+            id: capsRow
+            visible: host.kind === "capslock"
+            anchors.centerIn: parent
+            spacing: 10
+
+            StatusIcons {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16
+                height: 16
+                kind: "capslock"
+                strokeColor: host.capsOn ? Theme.accent : Theme.textSecondary
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: host.capsOn ? "Caps Lock On" : "Caps Lock Off"
+                textFormat: Text.PlainText
+                color: Theme.textPrimary
+                font.family: Theme.fontFamily
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                renderType: Text.QtRendering
+            }
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 7
+                height: 7
+                radius: 3.5
+                color: host.capsOn ? Theme.accent : "#48484E"
+            }
         }
     }
 }

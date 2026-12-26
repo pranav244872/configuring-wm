@@ -1,118 +1,152 @@
-// The wallpaper itself: a background-layer surface, transparent, with an empty
-// Region as its mask so every click falls through. A full-screen layer surface
-// that accepted input would eat the hot zones and the desktop calendar.
-//
-// Two slots hold one texture each and the front one is swapped, so a change is
-// a plain crossfade: the outgoing image keeps its own source and fades out
-// while the incoming fades in. That is also the reason there is no flash of
-// desktop between changes -- the old wallpaper is still painted underneath
-// until the new one is fully up. (caelestia-shell crossfades the same way in
-// background/Wallpaper.qml, but creates and destroys the image objects; two
-// fixed slots skip the object churn, and keeping both textures makes picking
-// the previous wallpaper back instant.)
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import qs.modules
-import qs.modules.wallpaper
 
-PanelWindow {
-    id: host
+// In-shell wallpaper surface per monitor: two fixed slots with GPU swww-style
+// ShaderEffect transitions (grow / outer / wipe / wave / fade) and zero idle shader cost.
+Scope {
+    Variants {
+        model: Quickshell.screens
 
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
+        PanelWindow {
+            id: host
+            required property var modelData
+            screen: modelData
 
-    color: "transparent"
-    // Ignore, not Auto: Auto positions the surface inside the usable area, so
-    // the wallpaper stopped 30px short of the top edge and the strip either
-    // side of the bar showed the bare compositor colour. Ignore (-1) spans the
-    // whole output and the bar simply draws over it (level `top`).
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Background
+            WlrLayershell.namespace: "quickshell:wallpaper-bg"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            mask: Region {}
 
-    mask: Region {
-    }
+            readonly property string wanted: WallpaperService.current !== ""
+                ? ("file://" + WallpaperService.current)
+                : ""
 
-    readonly property string wanted: WallpaperService.current !== ""
-                                        ? "file://" + WallpaperService.current : ""
+            property bool hasDisplayed: false
+            property bool front: false // false => slotA visible, true => slotB visible
+            property bool pending: false
+            property bool animating: false
+            property real progress: 1.0
+            property point activeOrigin: Qt.point(0.5, 0.5)
+            property int activeMode: 0
 
-    // Which slot is on top. Swapped only by flip(), never bound, so each slot
-    // keeps the source it was last given while it fades out.
-    property bool front: false
+            function modeIndex(name) {
+                switch (name) {
+                case "outer": return 1;
+                case "wipe":  return 2;
+                case "wave":  return 3;
+                case "fade":  return 4;
+                default:      return 0;
+                }
+            }
 
-    // A source is loaded into the hidden slot and waiting to be decoded.
-    property bool pending: false
+            function show(url) {
+                if (!url)
+                    return;
+                const target = host.front ? slotA : slotB;
+                if (target.source === url && target.status === Image.Ready) {
+                    host.pending = true;
+                    host.flipIfReady();
+                    return;
+                }
+                target.source = url;
+                host.pending = true;
+                host.flipIfReady();
+            }
 
-    function show(url) {
-        if (url === "")
-            return;
-        // Load into the hidden slot, then bring it forward *once it is ready*.
-        // Flipping immediately fades the old wallpaper out into an empty slot,
-        // which shows the bare compositor colour for as long as a 4 MB PNG
-        // takes to decode -- measured 2026-10-19, a visible black flash.
-        if (host.front)
-            slotA.source = url;
-        else
-            slotB.source = url;
-        host.pending = true;
-        // Already decoded (picking a wallpaper we have shown before)? Flip now.
-        host.flipIfReady();
-    }
+            function flipIfReady() {
+                if (!host.pending)
+                    return;
+                const target = host.front ? slotA : slotB;
+                if (target.status !== Image.Ready)
+                    return;
+                host.pending = false;
 
-    function flipIfReady() {
-        if (!host.pending)
-            return;
-        const hidden = host.front ? slotA : slotB;
-        if (hidden.status === Image.Ready) {
-            host.pending = false;
-            host.front = !host.front;
-        }
-    }
+                if (!host.hasDisplayed) {
+                    host.front = !host.front;
+                    host.hasDisplayed = true;
+                    host.animating = false;
+                    host.progress = 1.0;
+                    return;
+                }
 
-    onWantedChanged: host.show(host.wanted)
+                // Start swww-style GPU transition from current slot -> target slot.
+                transAnim.stop();
+                host.activeMode = host.modeIndex(WallpaperService.transition);
+                host.activeOrigin = WallpaperService.transitionOrigin;
+                host.progress = 0.0;
+                host.animating = true;
+                transAnim.restart();
+            }
 
-    Image {
-        id: slotA
-        anchors.fill: parent
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        sourceSize: Qt.size(width, height)
-        opacity: host.front ? 0 : 1
+            onWantedChanged: host.show(host.wanted)
+            Component.onCompleted: host.show(host.wanted)
 
-        onStatusChanged: host.flipIfReady()
-
-        Behavior on opacity {
             NumberAnimation {
-                duration: Theme.animation.valueDuration
+                id: transAnim
+                target: host
+                property: "progress"
+                from: 0.0
+                to: 1.0
+                duration: host.activeMode === 4 ? 420 : 720
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.animation.curveOut
+                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                onFinished: {
+                    host.front = !host.front;
+                    host.animating = false;
+                }
+            }
+
+            Image {
+                id: slotA
+                anchors.fill: parent
+                z: host.front ? 0 : 1
+                visible: host.animating || !host.front
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: true
+                smooth: true
+                sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                layer.enabled: host.animating
+                layer.smooth: true
+                onStatusChanged: host.flipIfReady()
+            }
+
+            Image {
+                id: slotB
+                anchors.fill: parent
+                z: host.front ? 1 : 0
+                visible: host.animating || host.front
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: true
+                smooth: true
+                sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                layer.enabled: host.animating
+                layer.smooth: true
+                onStatusChanged: host.flipIfReady()
+            }
+
+            ShaderEffect {
+                id: transitionFx
+                anchors.fill: parent
+                z: 2
+                visible: host.animating
+
+                property var oldTex: host.front ? slotB : slotA
+                property var newTex: host.front ? slotA : slotB
+                property real progress: host.progress
+                property real aspect: width > 0 && height > 0 ? (width / height) : 1.7778
+                property real feather: host.activeMode === 3 ? 0.08 : 0.06
+                property real angle: 30.0 * Math.PI / 180.0
+                property point origin: host.activeOrigin
+                property int mode: host.activeMode
+
+                fragmentShader: Qt.resolvedUrl("wallpaper-transition.frag.qsb")
             }
         }
     }
-
-    Image {
-        id: slotB
-        anchors.fill: parent
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        sourceSize: Qt.size(width, height)
-        opacity: host.front ? 1 : 0
-
-        onStatusChanged: host.flipIfReady()
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.animation.valueDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Theme.animation.curveOut
-            }
-        }
-    }
-
-    Component.onCompleted: host.show(host.wanted)
 }
