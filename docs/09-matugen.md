@@ -2,8 +2,9 @@
 
 Wallpaper-derived **accent** colors only — neutral dark backgrounds and text
 stay readable everywhere, while `matugen` updates accent roles (and a subtle
-container tint in Quickshell) whenever the wallpaper changes. Currently wired for
-Quickshell, `kitty`, `fish`, GTK (`gtk-3.0`/`gtk-4.0`), and `btop`.
+container tint in Quickshell) whenever the wallpaper changes. Wired for
+Quickshell, `kitty`, `fish`, GTK (`gtk-3.0`/`gtk-4.0`), `btop`, `neovim`, and
+`opencode`.
 
 ## Package
 
@@ -55,6 +56,14 @@ output_path = "~/.config/gtk/gtk.css"
 [templates.btop]
 input_path = "~/.config/matugen/templates/btop-colors.theme"
 output_path = "~/.config/btop/themes/matugen.theme"
+
+[templates.neovim]
+input_path = "~/.config/matugen/templates/nvim-colors.json"
+output_path = "~/.config/nvim/matugen-colors.json"
+
+[templates.opencode]
+input_path = "~/.config/matugen/templates/opencode-colors.json"
+output_path = "~/.config/opencode/themes/matugen.json"
 ```
 
 ### 1. Kitty
@@ -69,21 +78,15 @@ output_path = "~/.config/btop/themes/matugen.theme"
 
 ### 2. Fish
 
-- Generate `~/.config/fish/conf.d/matugen-colors.fish` wrapped in
-  `if status is-interactive` so non-interactive invocations stay fast.
-- Keep `fish_color_normal`, params, comments, autosuggestions, quotes, and
-  errors neutral/semantic; drive `fish_color_command`, `fish_color_keyword`/
-  `operator`/`escape`, `fish_color_selection`, `fish_color_search_match`, and
-  pager selection roles from `matugen`'s stripped hex values.
-- Using `set -g` in `conf.d/` avoids rewriting `fish_variables` on every
-  wallpaper change (fewer disk writes on HDD); new shells/tabs pick it up
-  automatically.
+- Generate `~/.config/fish/conf.d/matugen-colors.fish` (`if status is-interactive`)
+  driving `command`, `keyword`/`operator`/`escape`, `selection`, `search_match`, and
+  pager selection from stripped hex; keep normal/comments/errors neutral/semantic.
+- Use `set -g` in `conf.d/` rather than `fish_variables` to reduce HDD writes;
+  new shells/tabs pick changes up automatically.
 
 ### 3. GTK 3 & GTK 4
 
-- Generate **one** canonical CSS file (e.g., `~/.config/gtk/gtk.css`) and
-  symlink it into both `~/.config/gtk-3.0/gtk.css` and
-  `~/.config/gtk-4.0/gtk.css`:
+- Generate one canonical CSS file (`~/.config/gtk/gtk.css`) and symlink it:
 
   ```sh
   mkdir -p ~/.config/gtk
@@ -91,45 +94,42 @@ output_path = "~/.config/btop/themes/matugen.theme"
   ln -sfn ~/.config/gtk/gtk.css ~/.config/gtk-4.0/gtk.css
   ```
 
-- Override only accent named colors (`accent_color`, `accent_bg_color`,
-  `accent_fg_color`, `theme_selected_bg_color`, `theme_selected_fg_color`) so
-  `adw-gtk3-dark` keeps its dark neutral chrome and text.
-- Applies on next app launch. Plain libadwaita apps stay dark via `gsettings`
-  (see [06-gtk.md](06-gtk.md)) and ignore simple `@define-color` overrides.
+- Override only accent named colors (`accent_*`, `theme_selected_*`) so
+  `adw-gtk3-dark` keeps dark chrome (`gsettings` handles plain libadwaita;
+  see [06-gtk.md](06-gtk.md)). Applies on next app launch.
 
 ### 4. `btop`
 
 - Generate `~/.config/btop/themes/matugen.theme` using `.dark.hex` accent roles
   (`primary`, `secondary`, `tertiary`, `on_primary`) on neutral dark boxes and
-  dividers (`main_bg=""` inherits Kitty's background).
-- Pin `color_theme = "matugen"` in `~/.config/btop/btop.conf`; `btop` reads the
-  updated theme on next launch.
+  dividers (`main_bg=""` inherits Kitty's background). Pin `color_theme = "matugen"`.
+
+### 5. `neovim` & `opencode`
+
+- **Neovim:** `nvim-colors.json` writes the 15-key palette to
+  `~/.config/nvim/matugen-colors.json`; `lua/plugins/matugen.lua` enables
+  `watch = true` so open sessions hot-reload on wallpaper change.
+- **OpenCode:** `opencode-colors.json` writes `~/.config/opencode/themes/matugen.json`,
+  selected via `"theme": "matugen"` in `~/.config/opencode/tui.json` (never commit
+  runtime `cli.json`/`service.json`).
 
 ## Triggering on Wallpaper Change
 
-Run a single `matugen` call whenever the wallpaper changes:
+Run once per wallpaper switch (`--source-color-index 0` picks the dominant seed;
+`--json hex` lets Quickshell update its own accent/tint in the same pass):
 
 ```sh
 matugen image <wallpaper> --mode dark --type scheme-content --source-color-index 0 --quiet --json hex
 ```
 
-- `--source-color-index 0` runs non-interactively (picks the dominant seed).
-- `--json hex` emits the full palette on stdout, so the shell can update its
-  own accent/tint **and** write app templates + run hooks in one pass.
-- Cache the last processed wallpaper path so startup skips regenerating when
-  nothing changed.
-
 ## Known Traps
 
 - **Hardcoded white on `primary`:** Always use `on_primary` for foregrounds
   sitting on `primary` fills (selection, cursor text, buttons, tab bars).
-- **`post_hook` exit status:** Guard `pkill -SIGUSR1 -x kitty` with `|| true`
-  so headless or closed-terminal runs don't report an error.
+- **`post_hook` exit status:** Guard `pkill -SIGUSR1 -x kitty` with `|| true`.
 - **Fish hex format:** Fish color vars take bare hex (`hex_stripped`), not `#rrggbb`.
-- **QML `onAccent` property name collision:** Don't pair `property color accent`
-  with `property color onAccent` in the same QML object — `onAccent` shadows
-  as a signal handler and resolves to `#000000`. Name the foreground property
-  something like `accentInk`.
+- **QML `onAccent` collision:** Never pair `property color accent` and `onAccent`
+  (`onAccent` acts as a signal handler -> `#000000`); name it `accentInk` instead.
 - **Top bar legibility:** Keep top-bar ink sampling separate from dark
   containers so bar text flips dark over light wallpaper strips while menus,
   terminal, shell, and GTK remain dark.
@@ -137,9 +137,9 @@ matugen image <wallpaper> --mode dark --type scheme-content --source-color-index
 ## Verification
 
 - Run `matugen image <wallpaper> --mode dark --type scheme-content --source-color-index 0 --json hex`
-  and confirm it exits `0` and writes all three outputs.
-- Check `fish -n ~/.config/fish/conf.d/matugen-colors.fish` and
-  `fish -ic 'echo $fish_color_command $fish_color_selection'`.
-- Confirm `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css` both
-  resolve to `~/.config/gtk/gtk.css`.
-- Confirm open Kitty windows update on wallpaper change via `SIGUSR1`.
+  and confirm it exits `0` and writes all six template outputs.
+- Check `fish -n ~/.config/fish/conf.d/matugen-colors.fish`,
+  `nvim --headless "+colorscheme matugen" +qa`, and valid JSON in
+  `~/.config/nvim/matugen-colors.json` and `~/.config/opencode/themes/matugen.json`.
+- Confirm `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css` resolve to
+  `~/.config/gtk/gtk.css`, and open Kitty windows reload via `SIGUSR1`.

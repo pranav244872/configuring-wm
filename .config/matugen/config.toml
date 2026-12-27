@@ -1,4 +1,4 @@
-# Minimal matugen config — accent-only wallpaper colors for Kitty, Fish, and GTK.
+# Minimal matugen config — accent-only wallpaper colors for Kitty, Fish, GTK, btop, Neovim, and OpenCode.
 # Run manually the same way Quickshell triggers it:
 #   matugen image <wallpaper> --type scheme-content --source-color-index 0
 
@@ -23,3 +23,11 @@ output_path = "~/.config/gtk/gtk.css"
 [templates.btop]
 input_path = "~/.config/matugen/templates/btop-colors.theme"
 output_path = "~/.config/btop/themes/matugen.theme"
+
+[templates.neovim]
+input_path = "~/.config/matugen/templates/nvim-colors.json"
+output_path = "~/.config/nvim/matugen-colors.json"
+
+[templates.opencode]
+input_path = "~/.config/matugen/templates/opencode-colors.json"
+output_path = "~/.config/opencode/themes/matugen.json"

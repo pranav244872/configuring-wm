@@ -1,20 +1,20 @@
 {
   "$schema": "https://opencode.ai/theme.json",
   "defs": {
-    "primary": "#b4c5fb",
-    "on_primary": "#1d2e5b",
-    "secondary": "#c0c6dd",
-    "on_secondary": "#2a3042",
-    "surface": "#131316",
-    "on_surface": "#e4e2e6",
-    "surface_variant": "#45464f",
-    "on_surface_variant": "#c5c6d0",
-    "background": "#131316",
-    "on_background": "#e4e2e6",
+    "primary": "#b5c7eb",
+    "on_primary": "#1f314e",
+    "secondary": "#c0c6d6",
+    "on_secondary": "#2a313d",
+    "surface": "#131315",
+    "on_surface": "#e4e2e5",
+    "surface_variant": "#44474d",
+    "on_surface_variant": "#c5c6ce",
+    "background": "#131315",
+    "on_background": "#e4e2e5",
     "error": "#ffb4ab",
     "on_error": "#690005",
-    "outline": "#8f909a",
-    "outline_variant": "#45464f"
+    "outline": "#8e9098",
+    "outline_variant": "#44474d"
   },
   "theme": {
     "primary": {
@@ -219,4 +219,3 @@
     }
   }
 }
-
