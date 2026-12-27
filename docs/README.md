@@ -46,3 +46,4 @@ chapter per phase, kept concise (≤ 150 lines each).
 9. [09-matugen.md](09-matugen.md) — `matugen` accent-only colors for Quickshell, `kitty`, `fish`, and GTK
 10. [10-image-viewer.md](10-image-viewer.md) — Quickshell `imv` image viewer & full-res Pillow annotator
 11. [11-docker.md](11-docker.md) — `docker`, `docker-compose`, `docker-buildx`, log rotation, manual start
+12. [12-quickshell-icons.md](12-quickshell-icons.md) — custom SVGs, `StatusIcons`/`PowerIcon` anti-aliasing, `MultiEffect` & Qt traps

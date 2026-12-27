@@ -40,4 +40,4 @@ Minimal Arch Linux + stock Hyprland (`0.57.x` Lua config) setup built around a m
 
 ## Rebuild Guide
 
-See [docs/README.md](docs/README.md) for chronological step-by-step setup chapters (`01` through `11`).
+See [docs/README.md](docs/README.md) for chronological step-by-step setup chapters (`01` through `12`).

@@ -185,13 +185,13 @@ Scope {
                     }
                 }
 
-                // Right zone: collapsible system tray, Control Center toggle icon, date & time.
+                // Right zone: collapsible system tray, active status indicators, Control Center toggle, date & time.
                 Row {
                     id: rightZone
                     anchors.right: parent.right
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
+                    spacing: 4
 
                     SystemTray {
                         anchors.verticalCenter: parent.verticalCenter
@@ -201,8 +201,26 @@ Scope {
                         onMenuRequested: (handle, anchorX, scr) => root.openTrayMenu(handle, anchorX, scr)
                     }
 
+                    // Active status indicators shown left of Control Center when enabled.
+                    TopStatusIndicator {
+                        anchors.verticalCenter: parent.verticalCenter
+                        active: ShellState.nightEnabled
+                        iconKind: "nightLight"
+                        onTriggered: controlsMenu.toggleNightLight()
+                        onSecondaryTriggered: root.toggleControls(bar.modelData)
+                        onScrolled: deltaY => controlsMenu.stepNightTemp(deltaY)
+                    }
+
+                    TopStatusIndicator {
+                        anchors.verticalCenter: parent.verticalCenter
+                        active: Caffeine.enabled
+                        iconKind: "coffee"
+                        onTriggered: Caffeine.toggle()
+                        onSecondaryTriggered: root.toggleControls(bar.modelData)
+                    }
+
                     Item {
-                        width: 28
+                        width: 24
                         height: 24
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -230,6 +248,8 @@ Scope {
                             onClicked: root.toggleControls(bar.modelData)
                         }
                     }
+
+                    Item { width: 2; height: 1 }
 
                     Clock {
                         anchors.verticalCenter: parent.verticalCenter
@@ -263,5 +283,56 @@ Scope {
         anchorX: root.trayMenuAnchorX
         anchorY: 36
         onCloseRequested: root.trayMenuOpen = false
+    }
+
+    component TopStatusIndicator: Item {
+        id: ind
+        property bool active: false
+        property string iconKind: ""
+        signal triggered()
+        signal secondaryTriggered()
+        signal scrolled(int deltaY)
+
+        width: active ? 24 : 0
+        height: 24
+        visible: width > 0.5
+        clip: true
+        opacity: active ? 1 : 0
+
+        Behavior on width { NumberAnimation { duration: Theme.fadeDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.effectsCurve } }
+        Behavior on opacity { NumberAnimation { duration: Theme.fadeDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.effectsCurve } }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 24
+            height: 24
+            radius: height / 2
+            color: Theme.topRightCapsule
+            opacity: indMa.containsMouse ? 0.55 : 0
+            Behavior on opacity { NumberAnimation { duration: 115 } }
+        }
+
+        StatusIcons {
+            anchors.centerIn: parent
+            width: 15
+            height: 15
+            kind: ind.iconKind
+            strokeColor: Theme.topRightInk
+        }
+
+        MouseArea {
+            id: indMa
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton)
+                    ind.secondaryTriggered();
+                else
+                    ind.triggered();
+            }
+            onWheel: wheel => ind.scrolled(wheel.angleDelta.y)
+        }
     }
 }

@@ -25,14 +25,18 @@ Item {
         case "back":          return "chevron-left-bold.svg";
         case "arrowRight":    return "chevron-right.svg";
         case "check":         return "check.svg";
-        case "lock":          return "lock.svg";
+        case "lock":          return "custom/power-lock.svg";
+        case "suspend":       return "custom/power-sleep.svg";
+        case "reboot":        return "custom/power-restart.svg";
+        case "shutdown":      return "custom/power-shutdown.svg";
+        case "logout":        return "custom/power-logout.svg";
         case "controlCenter": return "control-center.svg";
         case "refresh":       return "notch/refresh-cw.svg";
-        case "nightLight":    return "notch/sunset.svg";
+        case "nightLight":    return "custom/night-light.svg";
         case "bell":          return "notch/bell.svg";
         case "bellOff":       return "notch/bell-off.svg";
         case "coffee":        return "notch/coffee.svg";
-        case "moon":          return "notch/moon.svg";
+        case "moon":          return "custom/focus.svg";
         case "airplay":       return "notch/speaker.svg";
         case "headphones":    return "notch/headphones.svg";
         case "settings":      return "dropdown/settings.svg";
@@ -79,13 +83,15 @@ Item {
             : ""
         fillMode: Image.PreserveAspectFit
         smooth: true
+        mipmap: true
         asynchronous: false
         sourceSize: Qt.size(
-            Math.max(16, Math.ceil(icon.width * Math.max(1, Screen.devicePixelRatio))),
-            Math.max(16, Math.ceil(icon.height * Math.max(1, Screen.devicePixelRatio)))
+            Math.max(32, Math.ceil(icon.width * 2 * Math.max(1, Screen.devicePixelRatio))),
+            Math.max(32, Math.ceil(icon.height * 2 * Math.max(1, Screen.devicePixelRatio)))
         )
         layer.enabled: true
         layer.smooth: true
+        layer.mipmap: true
         layer.textureSize: svgImg.sourceSize
     }
 
@@ -103,8 +109,8 @@ Item {
         source: tintSrc
         maskEnabled: true
         maskSource: svgImg
-        maskThresholdMin: 0.5
-        maskSpreadAtMin: 1.0
+        maskThresholdMin: 0.45
+        maskSpreadAtMin: 0.45
     }
 
     Canvas {
