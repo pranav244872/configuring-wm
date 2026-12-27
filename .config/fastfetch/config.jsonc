@@ -1,0 +1,114 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "kitty-direct",
+    "source": "~/.config/fastfetch/logo.png",
+    "width": 32,
+    "height": 17,
+    "preserveAspectRatio": true,
+    "padding": {
+      "top": 1,
+      "left": 2,
+      "right": 3
+    }
+  },
+  "display": {
+    "separator": " : ",
+    "color": {
+      "keys": "#b5c7eb",
+      "title": "#b5c7eb",
+      "output": "#e4e2e5",
+      "separator": "#c0c6d6"
+    }
+  },
+  "modules": [
+    {
+      "type": "custom",
+      "key": "󰘳",
+      "format": "I am ..."
+    },
+    {
+      "type": "custom",
+      "format": "┌──────────────────────────────────────────────────┐",
+      "outputColor": "#e4e2e5"
+    },
+    {
+      "type": "os",
+      "key": "  󰣇 OS",
+      "format": "{name}"
+    },
+    {
+      "type": "kernel",
+      "key": "  󰌢 Kernel",
+      "format": "{release}"
+    },
+    {
+      "type": "packages",
+      "key": "  󰏗 Packages"
+    },
+    {
+      "type": "display",
+      "key": "  󰍹 Display",
+      "format": "{width}x{height} @ {refresh-rate}Hz [{type}]"
+    },
+    {
+      "type": "terminal",
+      "key": "  >_ Terminal",
+      "format": "{pretty-name} {version}"
+    },
+    {
+      "type": "wm",
+      "key": "   WM",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "custom",
+      "format": "└──────────────────────────────────────────────────┘",
+      "outputColor": "#e4e2e5"
+    },
+    "break",
+    {
+      "type": "title",
+      "key": "󰀄",
+      "format": "{user-name} @ {host-name}"
+    },
+    {
+      "type": "custom",
+      "format": "┌──────────────────────────────────────────────────┐",
+      "outputColor": "#e4e2e5"
+    },
+    {
+      "type": "cpu",
+      "key": "  󰻠 CPU   ",
+      "format": "{name}"
+    },
+    {
+      "type": "gpu",
+      "key": "  󰢮 GPU   ",
+      "format": "{vendor} {name}"
+    },
+    {
+      "type": "memory",
+      "key": "  󰍛 Memory"
+    },
+    {
+      "type": "command",
+      "key": "  󰃭 OS Age",
+      "text": "d=$(( ( $(date +%s) - $(stat -c %W /) ) / 86400 )); printf '%d %s\n' \"$d\" \"$([ \"$d\" -eq 1 ] && echo day || echo days)\""
+    },
+    {
+      "type": "uptime",
+      "key": "  󰔟 Uptime"
+    },
+    {
+      "type": "custom",
+      "format": "└──────────────────────────────────────────────────┘",
+      "outputColor": "#e4e2e5"
+    },
+    {
+      "type": "colors",
+      "paddingLeft": 2,
+      "symbol": "circle"
+    }
+  ]
+}

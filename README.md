@@ -12,8 +12,8 @@ Minimal Arch Linux + stock Hyprland (`0.57.x` Lua config) setup built around a m
   - App launcher (`SUPER + F`), screenshot capture & markup (`Print`), wallpaper switcher (`SUPER + Shift + W`), OSDs, lock screen (`SUPER + L`), desktop calendar widget
   - Native System Settings window (Wi-Fi, Bluetooth, Displays + Lock/Sleep timers, Sound + per-app mixer, Battery)
   - Instant IPC image viewer & full-res Pillow annotator (`imv`, `.local/bin/imv`)
-- **Theming:** `matugen` accent-only dark palette (`quickshell`, `kitty`, `fish`, `gtk-3.0`/`gtk-4.0`, `btop`, `neovim`, `opencode`)
-- **Terminal & Shell:** `kitty` + `fish` + `zoxide`
+- **Theming:** `matugen` accent-only dark palette (`quickshell`, `kitty`, `fish`, `gtk-3.0`/`gtk-4.0`, `btop`, `neovim`, `opencode`, `fastfetch`)
+- **Terminal & Shell:** `kitty` + `fish` + `zoxide` + `fastfetch` (`.config/fastfetch`)
 - **Editor & AI:** `neovim` (`.config/nvim`), `opencode` (`.config/opencode`)
 - **Media / Monitor:** `btop` (`.config/btop`), `mpv` (`.config/mpv`, bare + `uosc`), `docker` (manual `systemctl start docker`)
 

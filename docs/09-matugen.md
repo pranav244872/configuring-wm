@@ -3,8 +3,8 @@
 Wallpaper-derived **accent** colors only — neutral dark backgrounds and text
 stay readable everywhere, while `matugen` updates accent roles (and a subtle
 container tint in Quickshell) whenever the wallpaper changes. Wired for
-Quickshell, `kitty`, `fish`, GTK (`gtk-3.0`/`gtk-4.0`), `btop`, `neovim`, and
-`opencode`.
+Quickshell, `kitty`, `fish`, GTK (`gtk-3.0`/`gtk-4.0`), `btop`, `neovim`,
+`opencode`, and `fastfetch`.
 
 ## Package
 
@@ -64,6 +64,10 @@ output_path = "~/.config/nvim/matugen-colors.json"
 [templates.opencode]
 input_path = "~/.config/matugen/templates/opencode-colors.json"
 output_path = "~/.config/opencode/themes/matugen.json"
+
+[templates.fastfetch]
+input_path = "~/.config/matugen/templates/fastfetch-colors.jsonc"
+output_path = "~/.config/fastfetch/config.jsonc"
 ```
 
 ### 1. Kitty
@@ -104,14 +108,11 @@ output_path = "~/.config/opencode/themes/matugen.json"
   (`primary`, `secondary`, `tertiary`, `on_primary`) on neutral dark boxes and
   dividers (`main_bg=""` inherits Kitty's background). Pin `color_theme = "matugen"`.
 
-### 5. `neovim` & `opencode`
+### 5. `neovim`, `opencode` & `fastfetch`
 
-- **Neovim:** `nvim-colors.json` writes the 15-key palette to
-  `~/.config/nvim/matugen-colors.json`; `lua/plugins/matugen.lua` enables
-  `watch = true` so open sessions hot-reload on wallpaper change.
-- **OpenCode:** `opencode-colors.json` writes `~/.config/opencode/themes/matugen.json`,
-  selected via `"theme": "matugen"` in `~/.config/opencode/tui.json` (never commit
-  runtime `cli.json`/`service.json`).
+- **Neovim:** `nvim-colors.json` writes `~/.config/nvim/matugen-colors.json` (`watch = true` hot-reloads open sessions).
+- **OpenCode:** `opencode-colors.json` writes `~/.config/opencode/themes/matugen.json`, enabled via `"theme": "matugen"` in `tui.json` (never commit `cli.json`/`service.json`).
+- **Fastfetch:** `fastfetch-colors.jsonc` writes `~/.config/fastfetch/config.jsonc` using `.dark.hex` keys/titles/separators on `kitty-direct` `~/.config/fastfetch/logo.png`.
 
 ## Triggering on Wallpaper Change
 
@@ -137,7 +138,7 @@ matugen image <wallpaper> --mode dark --type scheme-content --source-color-index
 ## Verification
 
 - Run `matugen image <wallpaper> --mode dark --type scheme-content --source-color-index 0 --json hex`
-  and confirm it exits `0` and writes all six template outputs.
+  and confirm it exits `0` and writes all seven template outputs.
 - Check `fish -n ~/.config/fish/conf.d/matugen-colors.fish`,
   `nvim --headless "+colorscheme matugen" +qa`, and valid JSON in
   `~/.config/nvim/matugen-colors.json` and `~/.config/opencode/themes/matugen.json`.

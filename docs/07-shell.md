@@ -1,16 +1,15 @@
-# 07 — Shell (`fish` & `zoxide`)
+# 07 — Shell (`fish`, `zoxide` & `fastfetch`)
 
-Minimal interactive shell setup: `fish` as the login shell and `zoxide`
-replacing `cd`. Keep shell startup lean — only initialize tools that are
-actually installed, and guard interactive setup behind `status is-interactive`.
+Minimal interactive shell setup: `fish` as the login shell, `zoxide` replacing
+`cd`, and `fastfetch` (`.config/fastfetch/config.jsonc` + `logo.png`) rendered
+with `matugen` colors and Kitty's `kitty-direct` image protocol.
 
 ## Packages
 
-Both are in Arch's official `extra` repo (verify with `pacman -Ss` if package
-names ever change):
+Official `extra` repo packages:
 
 ```sh
-sudo pacman -S --needed fish zoxide
+sudo pacman -S --needed fish zoxide fastfetch
 ```
 
 ## Setup
@@ -54,9 +53,12 @@ end
 - **Interactive guard:** Keep prompt/tool init inside `if status is-interactive`
   so non-interactive `fish -c` invocations stay fast and predictable.
 - **Config check:** Validate syntax with `fish -n <config.fish>` after edits.
+- **Fastfetch logo:** `kitty-direct` prints transparent PNGs natively in Kitty
+  without `imagemagick` (requires `zlib`, already pulled in by base tools).
 
 ## Verification
 
 - `fish -n ~/.config/fish/config.fish` exits `0`.
 - `fish -ic 'functions -q cd; and zoxide --version'` succeeds.
 - `getent passwd "$USER"` ends with `/usr/bin/fish`.
+- `fastfetch` renders without errors inside Kitty.

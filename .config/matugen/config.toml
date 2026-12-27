@@ -1,4 +1,4 @@
-# Minimal matugen config — accent-only wallpaper colors for Kitty, Fish, GTK, btop, Neovim, and OpenCode.
+# Minimal matugen config — accent-only wallpaper colors for Kitty, Fish, GTK, btop, Neovim, OpenCode, and Fastfetch.
 # Run manually the same way Quickshell triggers it:
 #   matugen image <wallpaper> --type scheme-content --source-color-index 0
 
@@ -31,3 +31,7 @@ output_path = "~/.config/nvim/matugen-colors.json"
 [templates.opencode]
 input_path = "~/.config/matugen/templates/opencode-colors.json"
 output_path = "~/.config/opencode/themes/matugen.json"
+
+[templates.fastfetch]
+input_path = "~/.config/matugen/templates/fastfetch-colors.jsonc"
+output_path = "~/.config/fastfetch/config.jsonc"
