@@ -1,75 +1,73 @@
 # 12 — Quickshell SVG Icons & Anti-Aliasing
 
 Notes on how Quickshell renders crisp small UI icons (`14–20px`) on `1×` and
-HiDPI displays, why chopping/pixelation happened, and the working fix in
-`modules/topbar/StatusIcons.qml` and `modules/topbar/PowerIcon.qml`.
+HiDPI displays, why chopping/pixelation happened, and the Quickintosh-style
+`ShaderEffect` pipeline used in `modules/topbar/StatusIcons.qml` and
+`modules/topbar/PowerIcon.qml`.
 
-## Why SVGs Look Chopped or Pixelated
+## Why SVGs Looked Chopped or Pixelated
 
 1. **`VectorImage` defaults to `NoResize`:** Placing a `16×16` or `24×24` SVG
    (for example `notch/log-out.svg` or `dropdown/*.svg`) inside a `14×14`
    `VectorImage` without `PreserveAspectFit` clips the right and bottom edges.
 2. **`layer.samples: 16` falls back to `0×` MSAA:** Most Linux Mesa/Intel FBOs
    cap MSAA at `4` or `8` samples; requesting `16` causes Qt to fall back to `0`
-   samples (jagged stair-stepping).
-3. **Supersampling without mipmaps:** Rendering an offscreen `layer.textureSize`
-   at `2×–3×` without `layer.mipmap: true` drops texels during bilinear
-   downsampling, making thin strokes shimmer or break apart.
-4. **`MultiEffect` tinting traps:**
+   samples (hard stair-stepping).
+3. **Supersampling without mipmaps:** Downsampling a `2×–4×` offscreen texture
+   without `layer.mipmap: true` skips texels via bilinear filtering, making
+   thin strokes shimmer or break apart.
+4. **Why `MultiEffect` tinting degrades small icons:**
    - **Direct `colorization: 1.0`** preserves `#ffffff` luminance (`L = 1.0`),
      so dark (`#141416`) or amber (`#FF9F0A`) `colorizationColor` stays white;
-     `brightness: 1.0` adds white on top and bloats semi-transparent edges.
-   - **Hidden `Image` as `maskSource` without `layer.enabled: true`** supplies
-     no valid texture, rendering solid color squares.
-   - **Mask threshold extremes:** `maskThresholdMin: 0.0` + `maskSpreadAtMin: 0.0`
-     turns every `alpha > 0` pixel opaque (chunky blocks); `(0.0, 1.0)` pulls
-     `alpha = 0` inside the ramp (solid squares); `(0.15, 0.14)` expands thin
-     strokes outward.
+     `brightness: 1.0` washes out dark inks and blooms edge alpha.
+   - **Alpha masking (`maskThresholdMin` / `maskSpreadAtMin`)** distorts the
+     anti-aliased edge ramp: `0.0` turns faint pixels into blocky edges, and
+     `0.45–0.5` clips `< 45%` edge opacity and inner `opacity="0.35"` strokes.
 
-## Verified Working Pipeline (`StatusIcons.qml`)
+## Verified Quickintosh Pipeline (`StatusIcons.qml` + `icon-tint`)
 
-Rasterize with Qt's SVG `Image` at `2×` DPR with mipmaps enabled, then mask a
-solid color `Rectangle`:
+Rasterize SVGs at `256×256` with `mipmap: true` into a `4×` DPR mipmapped
+layer, and tint solely via alpha (`vec4(tint.rgb * a, a)`) in
+`icon-tint.vert.qsb` + `icon-tint.frag.qsb`:
 
 ```qml
 Image {
-    id: svgImg
-    visible: false
     anchors.fill: parent
     fillMode: Image.PreserveAspectFit
+    sourceSize: Qt.size(256, 256)
     smooth: true
     mipmap: true
-    asynchronous: false
-    sourceSize: Qt.size(
-        Math.max(32, Math.ceil(icon.width * 2 * Math.max(1, Screen.devicePixelRatio))),
-        Math.max(32, Math.ceil(icon.height * 2 * Math.max(1, Screen.devicePixelRatio)))
-    )
-    layer.enabled: true
+    layer.enabled: visible
     layer.smooth: true
     layer.mipmap: true
-    layer.textureSize: svgImg.sourceSize
-}
-
-MultiEffect {
-    anchors.fill: svgImg
-    source: tintSrc          // Rectangle { color: icon.strokeColor; layer.enabled: true }
-    maskEnabled: true
-    maskSource: svgImg
-    maskThresholdMin: 0.45
-    maskSpreadAtMin: 0.45
+    layer.textureSize: Qt.size(
+        Math.max(48, Math.ceil(icon.width * Math.max(1, Screen.devicePixelRatio) * 4)),
+        Math.max(48, Math.ceil(icon.height * Math.max(1, Screen.devicePixelRatio) * 4))
+    )
+    layer.effect: ShaderEffect {
+        property var source
+        property color tint: icon.strokeColor
+        vertexShader: Qt.resolvedUrl("icon-tint.vert.qsb")
+        fragmentShader: Qt.resolvedUrl("icon-tint.frag.qsb")
+    }
 }
 ```
 
-- `PowerIcon.qml` wraps `StatusIcons` directly so TopBar, Control Center,
-  Session Menu, and Lock Screen share one path.
-- Custom icons under `assets/icons/custom/` (`night-light.svg`, `focus.svg`,
+- `PowerIcon.qml` wraps `StatusIcons` so TopBar, Control Center, Session Menu,
+  and Lock Screen share one path.
+- Custom `24×24` SVGs in `assets/icons/custom/` (`night-light.svg`, `focus.svg`,
   `power-*.svg`) use explicit `viewBox="0 0 24 24"`, ≥2px inset padding, and
-  explicit `#fff` strokes/fills (avoiding CSS `currentColor` quirks in
-  `QSvgRenderer`).
+  explicit `#fff` fills/strokes.
+- Recompiling `.frag`/`.vert` shaders uses `/usr/lib/qt6/bin/qsb` from
+  `qt6-shadertools` (`--glsl "100 es,120,150" --hlsl 50 --msl 12`); precompiled
+  `.qsb` files are committed so `qt6-shadertools` is not needed at runtime.
+  Always pair `vertexShader` + `fragmentShader` on `layer.effect` so
+  `qt_TexCoord0` interface locations match on desktop OpenGL.
 
-## Known Trap: `quickshell` Qt Version Mismatch
+## Known Traps
 
-- If `qt6-base` updates (e.g. `6.12.0` -> `6.12.1`) without rebuilding
-  `quickshell` (`pacman -Qi quickshell`), IPC restarts/teardown (`qs kill`) can
-  trigger Qt ABI crash dialogs. Rebuild `quickshell` against the current Qt6
-  when upgrading Qt.
+- **`pkill -x qs` misses `/usr/bin/quickshell`:** `qs` spawns `quickshell` as
+  a child; restart cleanly or kill `quickshell` when reloading newly added
+  `.qsb` assets.
+- **`quickshell` Qt version mismatch:** Rebuilding `quickshell` after `qt6-base`
+  minor upgrades avoids teardown crashes on `qs kill`.

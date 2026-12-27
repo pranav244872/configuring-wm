@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import ".."
 
 // Local Quickintosh UI & menu bar SVG icons (rasterized cleanly via Image + mipmap + MultiEffect).
@@ -76,41 +75,29 @@ Item {
 
     Image {
         id: svgImg
-        visible: false
+        visible: !icon.useCanvas && icon.iconRelPath !== ""
         anchors.fill: parent
-        source: (!icon.useCanvas && icon.iconRelPath !== "")
+        source: visible
             ? Qt.resolvedUrl("../../assets/icons/" + icon.iconRelPath)
             : ""
         fillMode: Image.PreserveAspectFit
+        sourceSize: Qt.size(256, 256)
         smooth: true
         mipmap: true
         asynchronous: false
-        sourceSize: Qt.size(
-            Math.max(32, Math.ceil(icon.width * 2 * Math.max(1, Screen.devicePixelRatio))),
-            Math.max(32, Math.ceil(icon.height * 2 * Math.max(1, Screen.devicePixelRatio)))
-        )
-        layer.enabled: true
+        layer.enabled: visible
         layer.smooth: true
         layer.mipmap: true
-        layer.textureSize: svgImg.sourceSize
-    }
-
-    Rectangle {
-        id: tintSrc
-        visible: false
-        layer.enabled: true
-        anchors.fill: svgImg
-        color: icon.strokeColor
-    }
-
-    MultiEffect {
-        visible: !icon.useCanvas && icon.iconRelPath !== ""
-        anchors.fill: svgImg
-        source: tintSrc
-        maskEnabled: true
-        maskSource: svgImg
-        maskThresholdMin: 0.45
-        maskSpreadAtMin: 0.45
+        layer.textureSize: Qt.size(
+            Math.max(48, Math.ceil(icon.width * Math.max(1, Screen.devicePixelRatio) * 4)),
+            Math.max(48, Math.ceil(icon.height * Math.max(1, Screen.devicePixelRatio) * 4))
+        )
+        layer.effect: ShaderEffect {
+            property var source
+            property color tint: icon.strokeColor
+            vertexShader: Qt.resolvedUrl("icon-tint.vert.qsb")
+            fragmentShader: Qt.resolvedUrl("icon-tint.frag.qsb")
+        }
     }
 
     Canvas {
