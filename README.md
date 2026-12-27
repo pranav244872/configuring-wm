@@ -17,6 +17,27 @@ Minimal Arch Linux + stock Hyprland (`0.57.x` Lua config) setup built around a m
 - **Editor & AI:** `neovim` (`.config/nvim`), `opencode` (`.config/opencode`)
 - **Media / Monitor:** `btop` (`.config/btop`), `mpv` (`.config/mpv`, bare + `uosc`), `docker` (manual `systemctl start docker`)
 
+## Showcase
+
+### Desktop, Control Center & Calendar
+![Desktop and Control Center](assets/showcase/01-desktop-controls.webp)
+
+### Code, Terminal & `matugen` Accents (`neovim` + `fastfetch` + `btop`)
+![Neovim, Fastfetch, and btop](assets/showcase/02-nvim-fastfetch-btop.webp)
+
+### macOS Tahoe Liquid Glass — Settings, Launcher & Switcher
+| System Settings (Displays & Lock/Sleep) | System Settings (Sound & Mic Meter) |
+|---|---|
+| ![Displays Settings](assets/showcase/03-settings-displays.webp) | ![Sound Settings](assets/showcase/04-settings-sound.webp) |
+
+| Spotlight Launcher | Wallpaper Switcher |
+|---|---|
+| ![Spotlight Launcher](assets/showcase/05-launcher.webp) | ![Wallpaper Switcher](assets/showcase/06-wallpaper-switcher.webp) |
+
+| Dynamic Island (Notification Hub) | Lock Screen |
+|---|---|
+| ![Dynamic Island](assets/showcase/07-dynamic-island.webp) | ![Lock Screen](assets/showcase/08-lockscreen.webp) |
+
 ## Rebuild Guide
 
 See [docs/README.md](docs/README.md) for chronological step-by-step setup chapters (`01` through `11`).
