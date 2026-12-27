@@ -46,3 +46,4 @@ directory is left untouched as an archive.
 8. [08-neovim.md](08-neovim.md) — `neovim` (replacing `vim`), config deps, headless bootstrap
 9. [09-matugen.md](09-matugen.md) — `matugen` accent-only colors for Quickshell, `kitty`, `fish`, and GTK
 10. [10-image-viewer.md](10-image-viewer.md) — Quickshell `imv` image viewer & full-res Pillow annotator
+11. [11-docker.md](11-docker.md) — `docker`, `docker-compose`, `docker-buildx`, log rotation, manual start

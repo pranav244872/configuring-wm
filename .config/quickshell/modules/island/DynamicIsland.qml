@@ -17,6 +17,24 @@ Scope {
     readonly property bool hasPopup: NotificationService.popups.count > 0
     readonly property bool centerOpen: NotificationService.centerOpen
     readonly property int totalNotifs: NotificationService.popups.count + NotificationService.history.length
+    readonly property bool fullscreenOn: {
+        const ws = Hyprland.focusedWorkspace;
+        if (!ws || !ws.hasFullscreen)
+            return false;
+        return ws.toplevels.values.some(t => t.lastIpcObject && t.lastIpcObject.fullscreen > 1);
+    }
+
+    onFullscreenOnChanged: {
+        if (fullscreenOn && centerOpen)
+            NotificationService.closeCenter();
+    }
+
+    Connections {
+        target: Hyprland.focusedWorkspace ?? null
+        function onHasFullscreenChanged() {
+            Hyprland.refreshToplevels();
+        }
+    }
 
     // Active top popup snapshot (plain data from ListModel, safe across updates).
     readonly property var topPopup: {
@@ -88,7 +106,7 @@ Scope {
         visible: true
         color: "transparent"
         exclusiveZone: -1
-        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell:island"
         WlrLayershell.keyboardFocus: root.centerOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
