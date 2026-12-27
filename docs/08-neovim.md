@@ -1,8 +1,10 @@
 # 08 — Neovim
 
 Replaces `vim` with `neovim` (`0.12+` required for built-in `vim.pack` and
-`vim.lsp.config` / `vim.lsp.enable`). The config lives under
-`$XDG_CONFIG_HOME/nvim/` (copied from the dotfiles repo's `.config/nvim`).
+`vim.lsp.config` / `vim.lsp.enable`). The config lives under `$XDG_CONFIG_HOME/nvim/` (alongside
+`$XDG_CONFIG_HOME/ripgrep/config` for `rg` ignore rules, wired via
+`RIPGREP_CONFIG_PATH` in Hyprland `env.lua`, Fish `config.fish`, and
+`lua/plugins/fzf.lua`).
 
 ## Packages
 
@@ -13,7 +15,7 @@ and the minimal dependencies the config uses (all official `extra`):
 |---|---|
 | `neovim` | Editor (`vim.pack` + native LSP API) |
 | `fzf` | Picker binary used by `fzf-lua` |
-| `ripgrep` | Live grep backend for `fzf-lua` |
+| `ripgrep` | Live grep backend for `fzf-lua` (reads `RIPGREP_CONFIG_PATH`) |
 | `fd` | File finder backend (`fd_opts` in `fzf-lua`) |
 | `tree-sitter-cli` | Compiles `nvim-treesitter` (`main` branch) parsers locally |
 | `unzip` | Unpacks `.zip` LSP archives in `mason` (e.g. `clangd`) |

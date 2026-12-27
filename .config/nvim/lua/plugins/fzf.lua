@@ -7,7 +7,7 @@ require("fzf-lua").setup({
   },
   -- fzf-lua nullifies the ambient rg config unless given explicitly,
   -- so point it at our shared ignore rules (__pycache__, venvs, ...)
-  RIPGREP_CONFIG_PATH = "~/.config/ripgrep/config",
+  RIPGREP_CONFIG_PATH = vim.fn.expand("~/.config/ripgrep/config"),
   -- Files picker: show hidden files (.env) but exclude venvs/__pycache__
   -- Per fzf-lua/docs + defaults.lua:528-535 hidden=true auto-adds --hidden via toggle_hidden_flag
   files = {

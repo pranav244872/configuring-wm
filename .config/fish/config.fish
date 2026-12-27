@@ -4,3 +4,4 @@ if status is-interactive
 end
 
 fish_add_path -g ~/.local/bin
+set -gx RIPGREP_CONFIG_PATH ~/.config/ripgrep/config
