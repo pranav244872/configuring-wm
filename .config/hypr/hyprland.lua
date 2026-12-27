@@ -5,7 +5,7 @@
 colors = require("modules.colors")
 
 -- True-hide no_screen_share plugin (replaces black boxes on monitor/region capture).
-hl.plugin.load("/home/pranav/hypr-hide-share/hypr-hide-share.so")
+hl.plugin.load("/home/pranav/del/hypr-hide-share/hypr-hide-share.so")
 
 require("modules.monitors")
 require("modules.env")
