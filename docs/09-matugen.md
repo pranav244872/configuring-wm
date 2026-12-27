@@ -2,7 +2,8 @@
 
 Wallpaper-derived **accent** colors only — neutral dark backgrounds and text
 stay readable everywhere, while `matugen` updates accent roles (and a subtle
-container tint in Quickshell) whenever the wallpaper changes.
+container tint in Quickshell) whenever the wallpaper changes. Currently wired for
+Quickshell, `kitty`, `fish`, GTK (`gtk-3.0`/`gtk-4.0`), and `btop`.
 
 ## Package
 
@@ -50,6 +51,10 @@ output_path = "~/.config/fish/conf.d/matugen-colors.fish"
 [templates.gtk]
 input_path = "~/.config/matugen/templates/gtk-colors.css"
 output_path = "~/.config/gtk/gtk.css"
+
+[templates.btop]
+input_path = "~/.config/matugen/templates/btop-colors.theme"
+output_path = "~/.config/btop/themes/matugen.theme"
 ```
 
 ### 1. Kitty
@@ -91,6 +96,14 @@ output_path = "~/.config/gtk/gtk.css"
   `adw-gtk3-dark` keeps its dark neutral chrome and text.
 - Applies on next app launch. Plain libadwaita apps stay dark via `gsettings`
   (see [06-gtk.md](06-gtk.md)) and ignore simple `@define-color` overrides.
+
+### 4. `btop`
+
+- Generate `~/.config/btop/themes/matugen.theme` using `.dark.hex` accent roles
+  (`primary`, `secondary`, `tertiary`, `on_primary`) on neutral dark boxes and
+  dividers (`main_bg=""` inherits Kitty's background).
+- Pin `color_theme = "matugen"` in `~/.config/btop/btop.conf`; `btop` reads the
+  updated theme on next launch.
 
 ## Triggering on Wallpaper Change
 

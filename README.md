@@ -1,35 +1,22 @@
-# Hyprland Rice Configuration and Installation
+# Arch Linux + Hyprland Rice
 
-Welcome to my Hyprland Rice configuration repository! This project showcases my desktop customization setup using various configuration files and an installation script.
+Minimal Arch Linux + stock Hyprland (`0.57.x` Lua config) setup built around a macOS Tahoe-inspired Quickshell desktop shell, dynamic `matugen` accents, and fast bare-metal tooling.
 
- OS: Arch Linux (btw)  
- WM: Hyprland  
- Colorscheme: pywal  
- Font: JetBrains Mono Nerd  
- Text editor: Neovim  
- Top Bar: quickshell (own UI — replaces waybar)  
- App Launcher: quickshell drawer (`SUPER+F` — replaces Rofi)  
- Powermenu: quickshell (planned — replaces Rofi)  
- OSD / screenshots / calendar: quickshell (`PRINT` screenshots, desktop calendar)  
- MPV: bare config + vendored uosc (old modernz/thumbfast setup removed 2026-10)  
- Terminal: kitty  
- Firefox theme: pywalfox  
- Idle daemon: hypridle  
- Screen lock: hyprlock  
- Display Manager: SDDM  
+## Stack
 
-## 2026 rebuild notes
+- **OS:** Arch Linux (TTY launch, no display manager, `zram` on 5400 RPM HDD)
+- **WM:** Stock `hyprland` + [`hypr-hide-share`](https://github.com/pranav244872/hypr-hide-share) plugin (`no_screen_share` true-hide)
+- **Desktop Shell:** `quickshell` (`.config/quickshell`)
+  - Top bar, active app label, collapsible system tray, Control Center popover
+  - Dynamic Island (workspaces, notification center, toasts, media/fullscreen hiding)
+  - App launcher (`SUPER + F`), screenshot capture & markup (`Print`), wallpaper switcher (`SUPER + Shift + W`), OSDs, lock screen (`SUPER + L`), desktop calendar widget
+  - Native System Settings window (Wi-Fi, Bluetooth, Displays + Lock/Sleep timers, Sound + per-app mixer, Battery)
+  - Instant IPC image viewer & full-res Pillow annotator (`imv`, `.local/bin/imv`)
+- **Theming:** `matugen` accent-only dark palette (`quickshell`, `kitty`, `fish`, `gtk-3.0`/`gtk-4.0`, `btop`)
+- **Terminal & Shell:** `kitty` + `fish` + `zoxide`
+- **Editor:** `neovim` (`.config/nvim`)
+- **Media / Monitor:** `btop` (`.config/btop`), `mpv` (`.config/mpv`, bare + `uosc`), `docker` (manual `systemctl start docker`)
 
-Bare setup: quickshell replaces waybar / rofi / mako / swayosd / hyprshot
-(see `.config/quickshell`, keybinds `SUPER+F` launcher · `PRINT` screenshots).
-mpv rebuilt bare with vendored uosc; old configs kept nowhere — this repo tracks
-the live setup (`diff -rq .config/<app> ~/.config/<app>` should print nothing).
+## Rebuild Guide
 
-## Examples
-![image](https://github.com/pranav244872/configuring-wm/assets/137860111/bab3ae7d-281c-4643-9ca2-43249bd89c58)
-![image](https://github.com/pranav244872/configuring-wm/assets/137860111/135f7812-e161-4875-af6c-0b710972f9df)
-![image](https://github.com/pranav244872/configuring-wm/assets/137860111/02bedce6-0e14-4094-99ec-49e77e712c19)
-![image](https://github.com/pranav244872/configuring-wm/assets/137860111/769a61eb-d65a-43b5-a666-0ecbd8ec5eb1)
-![image](https://github.com/pranav244872/configuring-wm/assets/137860111/f1afcf28-8174-4485-ab65-0c2bdab6e531)
-
-
+See [docs/README.md](docs/README.md) for chronological step-by-step setup chapters (`01` through `11`).

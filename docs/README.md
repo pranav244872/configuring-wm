@@ -1,8 +1,7 @@
 # Arch Linux + Hyprland Rebuild Notes (v2)
 
 Clean, chronological guidelines recorded during the 2026-12-25 reinstall. One
-chapter per phase, kept concise (≤ 150 lines each). The older `references/`
-directory is left untouched as an archive.
+chapter per phase, kept concise (≤ 150 lines each).
 
 > **Note:** Treat exact paths, versions, and device names here as **examples**,
 > not rigid rules. Upstream updates move files and change flags, and local
