@@ -19,6 +19,48 @@ Scope {
     property int trayMenuAnchorX: 0
     property var trayMenuScreen: Quickshell.screens[0]
 
+    property string _pendingTipText: ""
+    property int _pendingTipX: 0
+    property var _pendingTipScreen: Quickshell.screens[0]
+    property string barTipText: ""
+    property int barTipAnchorX: 0
+    property var barTipScreen: Quickshell.screens[0]
+
+    function scheduleTip(text, centerX, scr) {
+        if (!text || root.menuOpen || root.controlsOpen || root.trayMenuOpen) {
+            clearTip();
+            return;
+        }
+        _pendingTipText = text;
+        _pendingTipX = centerX;
+        _pendingTipScreen = scr;
+        if (barTipText !== "") {
+            barTipText = text;
+            barTipAnchorX = centerX;
+            barTipScreen = scr;
+        } else {
+            barTipDelay.restart();
+        }
+    }
+
+    function clearTip() {
+        barTipDelay.stop();
+        _pendingTipText = "";
+        barTipText = "";
+    }
+
+    Timer {
+        id: barTipDelay
+        interval: 340
+        onTriggered: {
+            if (root._pendingTipText !== "" && !root.menuOpen && !root.controlsOpen && !root.trayMenuOpen) {
+                root.barTipAnchorX = root._pendingTipX;
+                root.barTipScreen = root._pendingTipScreen;
+                root.barTipText = root._pendingTipText;
+            }
+        }
+    }
+
     IpcHandler {
         target: "caffeine"
         function toggle(): void { Caffeine.toggle(); }
@@ -59,6 +101,7 @@ Scope {
     }
 
     function toggleMenu(scr) {
+        clearTip();
         controlsOpen = false;
         trayMenuOpen = false;
         if (root.menuOpen && root.menuScreen === scr) {
@@ -70,10 +113,12 @@ Scope {
     }
 
     function toggleControls(scr) {
+        clearTip();
         toggleControlPage(scr, "main");
     }
 
     function toggleControlPage(scr, pageName) {
+        clearTip();
         menuOpen = false;
         trayMenuOpen = false;
         if (root.controlsOpen && root.controlsScreen === scr && controlsMenu.page === pageName) {
@@ -198,28 +243,61 @@ Scope {
                         hostScreen: bar.modelData
                         expanded: root.trayExpanded
                         onToggleRequested: root.trayExpanded = !root.trayExpanded
-                        onMenuRequested: (handle, anchorX, scr) => root.openTrayMenu(handle, anchorX, scr)
+                        onMenuRequested: (handle, anchorX, scr) => { root.clearTip(); root.openTrayMenu(handle, anchorX, scr); }
+                        onTipRequested: (text, anchorX, scr) => root.scheduleTip(text, anchorX, scr)
+                        onTipCleared: root.clearTip()
                     }
 
-                    // Active status indicators shown left of Control Center when enabled.
+                    // Active status indicators shown left of Wi-Fi / Control Center when enabled.
                     TopStatusIndicator {
                         anchors.verticalCenter: parent.verticalCenter
                         active: ShellState.nightEnabled
                         iconKind: "nightLight"
+                        hostScreen: bar.modelData
+                        tooltipText: "Night Light · " + ShellState.nightTemp + "K"
                         onTriggered: controlsMenu.toggleNightLight()
                         onSecondaryTriggered: root.toggleControls(bar.modelData)
                         onScrolled: deltaY => controlsMenu.stepNightTemp(deltaY)
+                        onTipRequested: (text, anchorX, scr) => root.scheduleTip(text, anchorX, scr)
+                        onTipCleared: root.clearTip()
                     }
 
                     TopStatusIndicator {
                         anchors.verticalCenter: parent.verticalCenter
                         active: Caffeine.enabled
                         iconKind: "coffee"
+                        hostScreen: bar.modelData
+                        tooltipText: "Keep Awake · " + Caffeine.statusText
                         onTriggered: Caffeine.toggle()
                         onSecondaryTriggered: root.toggleControls(bar.modelData)
+                        onTipRequested: (text, anchorX, scr) => root.scheduleTip(text, anchorX, scr)
+                        onTipCleared: root.clearTip()
+                    }
+
+                    TopStatusIndicator {
+                        anchors.verticalCenter: parent.verticalCenter
+                        active: true
+                        iconKind: "wifi"
+                        iconSize: 15
+                        enabledState: controlsMenu.wifiEnabled
+                        level: controlsMenu.activeWifiStrength
+                        hostScreen: bar.modelData
+                        tooltipText: controlsMenu.activeWifiName !== ""
+                            ? ("Wi-Fi · " + controlsMenu.activeWifiName)
+                            : (controlsMenu.wifiEnabled ? "Wi-Fi · Not Connected" : "Wi-Fi · Off")
+                        onTriggered: {
+                            root.menuOpen = false;
+                            root.controlsOpen = false;
+                            root.trayMenuOpen = false;
+                            Quickshell.execDetached(["qs", "ipc", "call", "settings", "openTab", "wifi"]);
+                        }
+                        onSecondaryTriggered: root.toggleControlPage(bar.modelData, "wifi")
+                        onTipRequested: (text, anchorX, scr) => root.scheduleTip(text, anchorX, scr)
+                        onTipCleared: root.clearTip()
                     }
 
                     Item {
+                        id: ccBtn
                         width: 24
                         height: 24
                         anchors.verticalCenter: parent.verticalCenter
@@ -245,6 +323,12 @@ Scope {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            onEntered: {
+                                const pos = ccBtn.mapToItem(null, ccBtn.width / 2, 0);
+                                root.scheduleTip("Control Center", Math.round(pos.x), bar.modelData);
+                            }
+                            onExited: root.clearTip()
+                            onPressed: root.clearTip()
                             onClicked: root.toggleControls(bar.modelData)
                         }
                     }
@@ -285,13 +369,66 @@ Scope {
         onCloseRequested: root.trayMenuOpen = false
     }
 
+    PanelWindow {
+        id: barTipWin
+        screen: root.barTipScreen
+        visible: root.barTipText !== ""
+        color: "transparent"
+        exclusiveZone: -1
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell:bar-tooltip"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+        readonly property int screenW: screen ? screen.width : 1920
+        implicitWidth: Math.ceil(tipLabel.implicitWidth) + 18
+        implicitHeight: 26
+        mask: Region {}
+        BackgroundEffect.blurRegion: Region { item: barTipBg; radius: 8 }
+        anchors { top: true; left: true }
+        margins {
+            top: 38
+            left: Math.max(10, Math.min(screenW - implicitWidth - 10, root.barTipAnchorX - Math.round(implicitWidth / 2)))
+        }
+
+        Rectangle {
+            id: barTipBg
+            anchors.fill: parent
+            radius: 8
+            color: Theme.panelBg
+
+            GlassRim {
+                anchors.fill: parent
+                radius: 8
+            }
+
+            Text {
+                id: tipLabel
+                anchors.centerIn: parent
+                text: root.barTipText
+                textFormat: Text.PlainText
+                color: Theme.textPrimary
+                font.family: Theme.fontFamily
+                font.pixelSize: 11
+                font.weight: Font.Medium
+                renderType: Text.QtRendering
+            }
+        }
+    }
+
     component TopStatusIndicator: Item {
         id: ind
         property bool active: false
         property string iconKind: ""
+        property int iconSize: 15
+        property real level: 1.0
+        property bool enabledState: true
+        property string tooltipText: ""
+        property var hostScreen: null
         signal triggered()
         signal secondaryTriggered()
         signal scrolled(int deltaY)
+        signal tipRequested(string text, int anchorX, var scr)
+        signal tipCleared()
 
         width: active ? 24 : 0
         height: 24
@@ -314,9 +451,11 @@ Scope {
 
         StatusIcons {
             anchors.centerIn: parent
-            width: 15
-            height: 15
+            width: ind.iconSize
+            height: ind.iconSize
             kind: ind.iconKind
+            level: ind.level
+            enabledState: ind.enabledState
             strokeColor: Theme.topRightInk
         }
 
@@ -326,7 +465,16 @@ Scope {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
+            onEntered: {
+                if (ind.tooltipText !== "") {
+                    const pos = ind.mapToItem(null, ind.width / 2, 0);
+                    ind.tipRequested(ind.tooltipText, Math.round(pos.x), ind.hostScreen);
+                }
+            }
+            onExited: ind.tipCleared()
+            onPressed: ind.tipCleared()
             onClicked: mouse => {
+                ind.tipCleared();
                 if (mouse.button === Qt.RightButton)
                     ind.secondaryTriggered();
                 else

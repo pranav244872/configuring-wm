@@ -13,6 +13,8 @@ Item {
 
     signal toggleRequested()
     signal menuRequested(var menuHandle, int anchorX, var screen)
+    signal tipRequested(string text, int anchorX, var screen)
+    signal tipCleared()
 
     readonly property var liveItems: SystemTray.items.values.filter(item => item.status !== Status.Passive)
 
@@ -60,7 +62,16 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.toggleRequested()
+                onEntered: {
+                    const pos = toggleBtn.mapToItem(null, toggleBtn.width / 2, 0);
+                    root.tipRequested(root.expanded ? "Hide Tray Icons" : "Show Tray Icons", Math.round(pos.x), root.hostScreen);
+                }
+                onExited: root.tipCleared()
+                onPressed: root.tipCleared()
+                onClicked: {
+                    root.tipCleared();
+                    root.toggleRequested();
+                }
             }
         }
 
@@ -133,6 +144,16 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+
+                            onEntered: {
+                                const tip = traySlot.modelData.tooltipTitle || traySlot.modelData.title || traySlot.modelData.id || "";
+                                if (tip !== "") {
+                                    const pos = traySlot.mapToItem(null, traySlot.width / 2, 0);
+                                    root.tipRequested(tip, Math.round(pos.x), root.hostScreen);
+                                }
+                            }
+                            onExited: root.tipCleared()
+                            onPressed: root.tipCleared()
 
                             onClicked: (event) => {
                                 const item = traySlot.modelData;
