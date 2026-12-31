@@ -176,6 +176,72 @@ sudo systemctl enable --now power-profiles-daemon.service
 - `.config/hypr/modules/env.lua`: `MESA_SHADER_CACHE_MAX_SIZE = "4G"` to avoid
   early shader eviction and recompilation stutters on HDD.
 
+## Low-Bloat Lutris + Steam Runtime Reuse
+
+By default, Lutris downloads ~500 MiB of redundant runtimes (`Ubuntu-18.04-*`,
+`d3d_extras`, `dxvk`, `vkd3d`, `dxvk-nvapi`, `p7zip`, `innoextract`), and
+`umu-launcher` downloads a second ~703 MiB copy of `steamrt4` even when Steam
+already has `SteamLinuxRuntime_4`.
+
+1. **Launch Lutris once** so it initializes `~/.local/share/lutris/`, then disable
+   automatic runtime re-downloads in `~/.local/share/lutris/lutris.conf`:
+
+   ```ini
+   [lutris]
+   auto_update_runtime = False
+   ```
+
+2. **Delete redundant Lutris runtimes** (keeps ~6 MiB core: `icons`, `umu`,
+   `umu-games`, `gamecontrollerdb`, `gogdl`, `network-tools`, `winetricks`,
+   `dxvk-cache-tool`):
+
+   ```sh
+   rm -rf ~/.local/share/lutris/runtime/{Ubuntu-18.04-i686,Ubuntu-18.04-x86_64,d3d_extras,dxvk,vkd3d,dxvk-nvapi,battleye_runtime,eac_runtime,dgvoodoo2,innoextract-1.9-linux,p7zip}
+   ```
+
+3. **Reuse Steam's `SteamLinuxRuntime_4` for `umu`** (~703 MiB saved; run once
+   Steam has downloaded `SteamLinuxRuntime_4`):
+
+   ```sh
+   rm -rf ~/.local/share/umu/steamrt4
+   ln -sfn ~/.local/share/Steam/steamapps/common/SteamLinuxRuntime_4 ~/.local/share/umu/steamrt4
+   ln -sfn _v2-entry-point ~/.local/share/Steam/steamapps/common/SteamLinuxRuntime_4/umu
+   printf 'ok\n' > ~/.local/share/Steam/steamapps/common/SteamLinuxRuntime_4/.installed.ok
+   ```
+
+4. **Set global runner defaults** in `~/.local/share/lutris/runners/wine.yml`
+   (Proton/GE-Proton bundles DXVK/VKD3D and auto-uses `/dev/ntsync` whenever
+   present):
+
+   ```yaml
+   system:
+     disable_runtime: true
+     env:
+       MESA_SHADER_CACHE_MAX_SIZE: '4G'
+       PROTON_LOG: '0'
+       UMU_RUNTIME_UPDATE: '0'
+     gamemode: true
+     prefer_system_libs: true
+   wine:
+     battleye: false
+     d3d_extras: false
+     dxvk: true
+     dxvk_nvapi: false
+     eac: false
+     esync: true
+     fsr: true
+     fsync: true
+     version: GE-Proton (Latest)
+     vkd3d: true
+   ```
+
+   *(For heavier 3D games on Intel UHD Graphics, toggle `gamescope` per-game
+   at e.g. `1280×720` → `1920×1080` FSR rather than globally.)*
+
+   Re-enable `battleye`/`eac` only per-game if a title requires them. Avoid
+   keeping unused duplicate Proton versions across `Steam/steamapps/common/` and
+   `Steam/compatibilitytools.d/`.
+
 ## Verification
 
 - `/dev/ntsync` present (`0644`), `/dev/hpet` owned by `root:audio`, `ntsync`
@@ -187,3 +253,6 @@ sudo systemctl enable --now power-profiles-daemon.service
   `ioprio` tests pass (`renice` activates after next login picks up the
   `gamemode` group).
 - `hyprctl reload` → `ok`; `render:direct_scanout = 2`, `general:allow_tearing = true`.
+- `~/.local/share/lutris/runtime` stays ~6 MiB, `~/.local/share/umu/steamrt4`
+  resolves to Steam's `SteamLinuxRuntime_4` (`has_runtime_installed` → `True`),
+  and `RuntimeUpdater().has_updates` → `False`.
