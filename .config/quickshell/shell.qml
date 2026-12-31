@@ -12,6 +12,7 @@ import "modules/power"
 import "modules/widgets"
 import "modules/settings"
 import "modules/imv"
+import "modules/localsend"
 
 ShellRoot {
     WallpaperBackground {}
@@ -24,6 +25,7 @@ ShellRoot {
     WallpaperPicker {}
     ScreenshotHost {}
     ImageViewer {}
+    LocalSendWindow {}
     SettingsWindow {}
     LockHost {}
 }

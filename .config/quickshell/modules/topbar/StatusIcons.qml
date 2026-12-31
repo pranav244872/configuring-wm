@@ -50,6 +50,12 @@ Item {
         case "keyboard":      return "notch/keyboard.svg";
         case "phone":         return "notch/smartphone.svg";
         case "speaker":       return "notch/speaker.svg";
+        case "airdrop":       return "airdrop.svg";
+        case "folder":        return "custom/folder.svg";
+        case "send":          return "custom/send.svg";
+        case "clipboard":     return "custom/clipboard.svg";
+        case "laptop":        return "custom/laptop.svg";
+        case "download":      return "custom/download.svg";
         case "batteryLow":    return "battery/battery-020.svg";
         case "close":         return "x.svg";
         case "search":        return "search.svg";

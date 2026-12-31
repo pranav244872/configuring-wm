@@ -20,6 +20,25 @@ hl.window_rule({
     border_size = 0,
 })
 
+-- Quickshell LocalSend (localgo) floating window.
+hl.window_rule({
+    name        = "quickshell-localsend",
+    match       = { class = "^org\\.quickshell$", title = "^LocalSend$" },
+    float       = true,
+    center      = true,
+    size        = { 740, 540 },
+    rounding    = 16,
+    border_size = 0,
+})
+
+-- Center floating file chooser dialogs (e.g. zenity via xdg-desktop-portal-gtk).
+hl.window_rule({
+    name   = "file-choosers-float",
+    match  = { class = "^(xdg-desktop-portal-gtk|zenity|Zenity)$" },
+    float  = true,
+    center = true,
+})
+
 -- Ignore maximize requests from apps.
 hl.window_rule({
     name           = "suppress-maximize-events",

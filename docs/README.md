@@ -48,3 +48,4 @@ chapter per phase, kept concise (≤ 150 lines each).
 11. [11-docker.md](11-docker.md) — `docker`, `docker-compose`, `docker-buildx`, log rotation, manual start
 12. [12-quickshell-icons.md](12-quickshell-icons.md) — custom SVGs, `StatusIcons`/`PowerIcon` anti-aliasing, `MultiEffect` & Qt traps
 13. [13-gaming-and-tuning.md](13-gaming-and-tuning.md) — lightweight gaming stack (`lutris`, `umu-launcher`, `gamemode`, `gamescope`, `intel-media-driver`, PPD), Bazzite/Nobara tuning & Hyprland scanout
+14. [14-localsend.md](14-localsend.md) — `localgo-bin` + floating Quickshell `LocalSend` window (manual start, always ask, clipboard auto-copy, launcher entry)

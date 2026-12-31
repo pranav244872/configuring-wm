@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LocalSend
+GenericName=Local File Sharing
+Comment=Send and receive files and clipboard text over local Wi-Fi via localgo
+Exec=qs ipc call localgo open
+Icon=localsend-localgo
+Terminal=false
+Categories=Network;FileTransfer;Utility;
+Keywords=localsend;localgo;airdrop;share;file;transfer;wifi;lan;
+StartupNotify=false

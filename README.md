@@ -11,6 +11,7 @@ Minimal Arch Linux + stock Hyprland (`0.57.x` Lua config) setup built around a m
   - Dynamic Island (workspaces, notification center, toasts, media/fullscreen hiding)
   - App launcher (`SUPER + F`), screenshot capture & markup (`Print`), wallpaper switcher (`SUPER + Shift + W`), OSDs, lock screen (`SUPER + L`), desktop calendar widget
   - Native System Settings window (Wi-Fi, Bluetooth, Displays + Lock/Sleep timers, Sound + per-app mixer, Battery)
+  - Floating LocalSend window (`localgo-bin` IPC/SSE, manual start, always ask, clipboard auto-copy)
   - Instant IPC image viewer & full-res Pillow annotator (`imv`, `.local/bin/imv`)
 - **Theming:** `matugen` accent-only dark palette (`quickshell`, `kitty`, `fish`, `gtk-3.0`/`gtk-4.0`, `btop`, `neovim`, `opencode`, `fastfetch`)
 - **Terminal & Shell:** `kitty` + `fish` + `zoxide` + `fastfetch` (`.config/fastfetch`)
@@ -41,4 +42,4 @@ Minimal Arch Linux + stock Hyprland (`0.57.x` Lua config) setup built around a m
 
 ## Rebuild Guide
 
-See [docs/README.md](docs/README.md) for chronological step-by-step setup chapters (`01` through `13`).
+See [docs/README.md](docs/README.md) for chronological step-by-step setup chapters (`01` through `14`).
