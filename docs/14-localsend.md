@@ -26,20 +26,24 @@ Date: 2026-12-31 · LocalSend v2.2 via `localgo-bin` (`0.7.0-1`, zero runtime de
 ## Design & Behavior
 
 - **Manual start/stop:** No systemd user service is enabled on login (`0` idle RAM).
-  Clicking **Start Receiving** runs `localgo serve --ipc --dir ~/Downloads`;
+  Clicking **Start Receiving** runs `localgo serve --port 53317 --ipc --dir ~/Downloads`;
   clicking **Stop** terminates it cleanly. If started externally with `--ipc`,
   the UI attaches to `~/.cache/localgo/ipc.sock` automatically.
 - **Always asks + clipboard auto-copy:** Neither `--auto-accept` nor
   `--no-clipboard` is passed, so incoming files wait for **Accept** / **Decline**
   and incoming text copies to the Wayland clipboard via `wl-clipboard`.
-- **Notifications when hidden:** Incoming `transfer_pending` SSE events trigger
-  `notify-send` while the window is closed.
+- **Notifications when hidden:** Incoming `transfer_pending` SSE events post
+  directly to `NotificationService` (Dynamic Island, no `notify-send` needed).
 - **Shortcuts:** `Ctrl+O` send files, `Ctrl+Shift+V` send clipboard text,
   `Ctrl+R` rescan peers, `Escape` hide IP bar / close window.
 - **IPC:** `qs ipc call localgo {open,close,toggle,isOpen,start,stop,sendFile}`.
 
 ## Known `localgo` Traps Handled
 
+- Pass `--port 53317` explicitly to `localgo serve` (without it `localgo` bound
+  an ephemeral port like `43077`, breaking standard LocalSend discovery).
+- Use `localgo discover --timeout 4 --quiet --json` (without `--quiet`, `localgo`
+  prints spinner/header lines before the JSON block) and auto-run it on start.
 - Use `--to <alias>` by default (never auto-fall back to `--ip`, which posts
   HTTP against HTTPS phone listeners). Direct IP stays an explicit manual input.
 - `localgo send` can exit `0` on failure; `LocalSendService` parses NDJSON

@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import ".."
+import "../notifications"
 
 // Manual-start LocalGo (LocalSend v2.2) daemon controller & IPC/SSE client.
 // Never enables auto-accept and keeps clipboard text auto-copy enabled.
@@ -218,7 +219,7 @@ Scope {
         root.stopping = false;
         root._probeTries = 0;
         if (!serveProc.running) {
-            serveProc.command = ["localgo", "serve", "--ipc", "--dir", root.downloadDir];
+            serveProc.command = ["localgo", "serve", "--port", "53317", "--ipc", "--dir", root.downloadDir];
             serveProc.running = true;
         }
         startupPollTimer.restart();
@@ -257,7 +258,7 @@ Scope {
         if (root.scanning) return;
         root.scanning = true;
         if (root.running) fetchDevices();
-        discoverProc.command = ["localgo", "discover", "--timeout", "4", "--json"];
+        discoverProc.command = ["localgo", "discover", "--timeout", "4", "--quiet", "--json"];
         discoverProc.running = true;
     }
 
@@ -393,7 +394,12 @@ Scope {
                     const sender = d.sender || d.alias || "Nearby device";
                     const count = Array.isArray(d.files) ? d.files.length : (d.fileCount || 1);
                     const msg = sender + " wants to send " + count + (count === 1 ? " item" : " items");
-                    Quickshell.execDetached(["notify-send", "-a", "LocalSend", "-i", "localsend-localgo", "Incoming LocalSend", msg]);
+                    NotificationService.post({
+                        app: "LocalSend",
+                        appIcon: "localsend-localgo",
+                        summary: "Incoming LocalSend",
+                        body: msg
+                    });
                 }
             } else if (type === "transfer_progress") {
                 const key = "in-" + (d.sessionId || d.pendingId || d.id || d.filename || "incoming");
@@ -514,6 +520,7 @@ Scope {
                 try {
                     const st = JSON.parse(raw);
                     if (st && st.alias) {
+                        const wasRunning = root.running;
                         root.running = true;
                         root.starting = false;
                         root.statusError = "";
@@ -527,6 +534,8 @@ Scope {
                         root.fetchPending();
                         root.loadHistory();
                         root.ensureSse();
+                        if (!wasRunning)
+                            root.rescan();
                     }
                 } catch (e) {
                     if (!root.starting) root.running = false;
@@ -571,7 +580,11 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const parsed = JSON.parse(text.trim() || "[]");
+                    const raw = text.trim();
+                    const start = raw.indexOf("{");
+                    const arrStart = raw.indexOf("[");
+                    const sliceAt = (start !== -1 && (arrStart === -1 || start < arrStart)) ? start : arrStart;
+                    const parsed = JSON.parse(sliceAt >= 0 ? raw.slice(sliceAt) : (raw || "[]"));
                     const arr = Array.isArray(parsed) ? parsed : (parsed.devices || []);
                     root._discoveredCache = arr;
                     root._mergeDevices();
