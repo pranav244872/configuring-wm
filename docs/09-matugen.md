@@ -3,7 +3,7 @@
 Wallpaper-derived **accent** colors only — neutral dark backgrounds and text
 stay readable everywhere, while `matugen` updates accent roles (and a subtle
 container tint in Quickshell) whenever the wallpaper changes. Wired for
-Quickshell, `kitty`, `fish`, GTK (`gtk-3.0`/`gtk-4.0`), `btop`, `neovim`,
+Quickshell, `kitty`, `fish`, GTK (`gtk-3.0`/`gtk-4.0`), Qt 6 (`qt6ct`), `btop`, `neovim`,
 `opencode`, and `fastfetch`.
 
 ## Package
@@ -68,6 +68,10 @@ output_path = "~/.config/opencode/themes/matugen.json"
 [templates.fastfetch]
 input_path = "~/.config/matugen/templates/fastfetch-colors.jsonc"
 output_path = "~/.config/fastfetch/config.jsonc"
+
+[templates.qtct]
+input_path = "~/.config/matugen/templates/qtct-colors.conf"
+output_path = "~/.config/qt6ct/colors/matugen.conf"
 ```
 
 ### 1. Kitty
@@ -114,6 +118,19 @@ output_path = "~/.config/fastfetch/config.jsonc"
 - **OpenCode:** `opencode-colors.json` writes `~/.config/opencode/themes/matugen.json`, enabled via `"theme": "matugen"` in `tui.json` (never commit `cli.json`/`service.json`).
 - **Fastfetch:** `fastfetch-colors.jsonc` writes `~/.config/fastfetch/config.jsonc` using `.dark.hex` keys/titles/separators on `kitty-direct` `~/.config/fastfetch/logo.png`.
 
+### 6. Qt 6 (`qt6ct`)
+
+- Install `qt6ct` (`sudo pacman -S --needed qt6ct`).
+- `qtct-colors.conf` writes `~/.config/qt6ct/colors/matugen.conf` with neutral
+  dark graphite surfaces (`#1c1c1e`/`#161618`/`#242426`/`#2c2c2e`) and `matugen`
+  accents on `Highlight`, `HighlightedText`, `Link`, and `LinkVisited`
+  (21 `QPalette` roles matching `/usr/share/qt6ct/colors/darker.conf`).
+- `~/.config/qt6ct/qt6ct.conf` pins `style=Fusion`, `icon_theme=Papirus-Dark`,
+  `custom_palette=true`, `color_scheme_path=/home/pranav/.config/qt6ct/colors/matugen.conf`,
+  `Rubik` (`11`), and `JetBrainsMono Nerd Font` (`11`).
+- Export `hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")` in `.config/hypr/modules/env.lua`
+  (takes effect on next login; applies to newly launched Qt 6 apps).
+
 ## Triggering on Wallpaper Change
 
 Run once per wallpaper switch (`--source-color-index 0` picks the dominant seed;
@@ -138,7 +155,8 @@ matugen image <wallpaper> --mode dark --type scheme-content --source-color-index
 ## Verification
 
 - Run `matugen image <wallpaper> --mode dark --type scheme-content --source-color-index 0 --json hex`
-  and confirm it exits `0` and writes all seven template outputs.
+  and confirm it exits `0` and writes all eight template outputs (including
+  `~/.config/qt6ct/colors/matugen.conf`).
 - Check `fish -n ~/.config/fish/conf.d/matugen-colors.fish`,
   `nvim --headless "+colorscheme matugen" +qa`, and valid JSON in
   `~/.config/nvim/matugen-colors.json` and `~/.config/opencode/themes/matugen.json`.
