@@ -45,9 +45,9 @@ FocusScope {
         return Theme.fontDisplay;
     }
 
-    property string hoursText: "--"
-    property string minutesText: "--"
-    property string dateText: ""
+    readonly property string hoursText: ClockService.hours
+    readonly property string minutesText: ClockService.minutes
+    readonly property string dateText: ClockService.dateLong
     property int batteryPct: -1
     property string batteryStatus: ""
     property string facePath: ""
@@ -56,13 +56,6 @@ FocusScope {
     readonly property bool hasAuthError: root.hasAuth && root.auth.state !== LockAuth.State.None
 
     focus: true
-
-    function tickClock() {
-        const now = new Date();
-        root.hoursText = Qt.formatDateTime(now, "HH");
-        root.minutesText = Qt.formatDateTime(now, "mm");
-        root.dateText = Qt.formatDateTime(now, "dddd, MMMM d");
-    }
 
     function statusText() {
         if (!root.hasAuth)
@@ -87,13 +80,6 @@ FocusScope {
 
     function shake() {
         shakeAnim.restart();
-    }
-
-    Timer {
-        interval: 10000
-        running: true
-        repeat: true
-        onTriggered: root.tickClock()
     }
 
     Process {
@@ -132,7 +118,7 @@ FocusScope {
     }
 
     Component.onCompleted: {
-        root.tickClock();
+        ClockService.tickNow();
         passInput.forceActiveFocus();
     }
 

@@ -18,13 +18,8 @@ Scope {
     ]
     readonly property var weekdayLabels: ["S", "M", "T", "W", "T", "F", "S"]
 
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
-
-    property int viewYear: new Date().getFullYear()
-    property int viewMonth: new Date().getMonth()
+    property int viewYear: ClockService.year
+    property int viewMonth: ClockService.month
     property var pendingPosition: null
     property bool dragged: false
 
@@ -33,8 +28,8 @@ Scope {
         loadPositionProc.running = true;
     }
 
-    readonly property bool isCurrentMonth: viewYear === clock.date.getFullYear()
-        && viewMonth === clock.date.getMonth()
+    readonly property bool isCurrentMonth: viewYear === ClockService.year
+        && viewMonth === ClockService.month
     readonly property int firstWeekday: new Date(viewYear, viewMonth, 1).getDay()
     readonly property int daysInMonth: new Date(viewYear, viewMonth + 1, 0).getDate()
     readonly property var cellModel: {
@@ -65,9 +60,8 @@ Scope {
     }
 
     function goToday() {
-        const today = clock.date;
-        viewYear = today.getFullYear();
-        viewMonth = today.getMonth();
+        viewYear = ClockService.year;
+        viewMonth = ClockService.month;
     }
 
     function clampPosition(px, py) {
@@ -418,7 +412,7 @@ Scope {
 
                         readonly property int dayNumber: modelData
                         readonly property bool isToday: root.isCurrentMonth
-                            && dayNumber === clock.date.getDate()
+                            && dayNumber === ClockService.day
 
                         width: 34
                         height: 28

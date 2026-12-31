@@ -50,14 +50,20 @@ Scope {
             cachedPopup = topPopup;
     }
 
-    // Periodic clock tick while Notification Center is open so relative timestamps stay fresh.
-    property double nowMs: Date.now()
+    // Keep relative timestamps synchronized immediately on minute rollovers and wakeups.
+    property double nowMs: ClockService.nowMs
     Timer {
         interval: 30000
         repeat: true
         running: root.centerOpen
         triggeredOnStart: true
         onTriggered: root.nowMs = Date.now()
+    }
+    Connections {
+        target: ClockService
+        function onDateChanged() {
+            root.nowMs = ClockService.nowMs;
+        }
     }
 
     function formatRel(ts) {

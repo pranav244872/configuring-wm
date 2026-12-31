@@ -9,11 +9,6 @@ Item {
     implicitWidth: row.implicitWidth
     implicitHeight: 24
 
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
-
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
@@ -21,7 +16,7 @@ Item {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "ddd d MMM")
+            text: ClockService.dateShort
             textFormat: Text.PlainText
             color: Theme.topRightInk
             font.family: Theme.fontFamily
@@ -32,7 +27,7 @@ Item {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "HH:mm")
+            text: ClockService.timeHM
             textFormat: Text.PlainText
             color: Theme.topRightInk
             font.family: Theme.fontFamily
