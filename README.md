@@ -16,6 +16,7 @@ Minimal Arch Linux + stock Hyprland (`0.57.x` Lua config) setup built around a m
 - **Terminal & Shell:** `kitty` + `fish` + `zoxide` + `fastfetch` (`.config/fastfetch`)
 - **Editor & AI:** `neovim` (`.config/nvim`), `opencode` (`.config/opencode`)
 - **Media / Monitor:** `btop` (`.config/btop`), `mpv` (`.config/mpv`, bare + `uosc`), `docker` (manual `systemctl start docker`)
+- **Gaming:** `lutris` + `umu-launcher` (no system `wine`), `gamemode`, `gamescope`, `intel-media-driver`, `power-profiles-daemon`, `ntsync`, `tcp_bbr`, and Hyprland direct scanout
 
 ## Showcase
 
@@ -40,4 +41,4 @@ Minimal Arch Linux + stock Hyprland (`0.57.x` Lua config) setup built around a m
 
 ## Rebuild Guide
 
-See [docs/README.md](docs/README.md) for chronological step-by-step setup chapters (`01` through `12`).
+See [docs/README.md](docs/README.md) for chronological step-by-step setup chapters (`01` through `13`).

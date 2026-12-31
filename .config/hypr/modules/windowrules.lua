@@ -34,6 +34,19 @@ hl.window_rule({
     idle_inhibit = "fullscreen",
 })
 
+-- Allow low-latency tearing only for fullscreen games & gamescope.
+hl.window_rule({
+    name       = "gaming-tearing-steam",
+    match      = { class = "^steam_app_.*$" },
+    immediate  = true,
+})
+hl.window_rule({
+    name       = "gaming-tearing-gamescope",
+    match      = { class = "^gamescope$" },
+    immediate  = true,
+    fullscreen = true,
+})
+
 -- Fix XWayland drag focus issues.
 hl.window_rule({
     name = "fix-xwayland-drags",

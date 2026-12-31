@@ -9,3 +9,6 @@ hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 
 -- Ripgrep global ignore rules
 hl.env("RIPGREP_CONFIG_PATH", os.getenv("HOME") .. "/.config/ripgrep/config")
+
+-- Larger Mesa shader cache prevents frequent recompilation stutters on HDD
+hl.env("MESA_SHADER_CACHE_MAX_SIZE", "4G")
