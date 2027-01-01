@@ -184,11 +184,25 @@ By default, Lutris downloads ~500 MiB of redundant runtimes (`Ubuntu-18.04-*`,
 already has `SteamLinuxRuntime_4`.
 
 1. **Launch Lutris once** so it initializes `~/.local/share/lutris/`, then disable
-   automatic runtime re-downloads in `~/.local/share/lutris/lutris.conf`:
+   automatic runtime re-downloads in `~/.local/share/lutris/lutris.conf` **and**
+   via environment variables (Lutris `0.5.23` still hits forced runtime updates
+   when `auto_update_runtime = False` alone is set; `LUTRIS_RUNTIME=0` blocks
+   even `RuntimeUpdater(force=True)`):
 
    ```ini
    [lutris]
    auto_update_runtime = False
+   ```
+
+   Export in `.config/hypr/modules/env.lua` (and mirror in a user override at
+   `~/.local/share/applications/net.lutris.Lutris.desktop` on the `Exec=` line
+   so launcher launches stay blocked immediately):
+
+   ```lua
+   hl.env("LUTRIS_SKIP_INIT", "1")
+   hl.env("LUTRIS_RUNTIME", "0")
+   hl.env("LUTRIS_NO_CLIENT_VERSION_CHECK", "1")
+   hl.env("UMU_RUNTIME_UPDATE", "0")
    ```
 
 2. **Delete redundant Lutris runtimes** (keeps ~6 MiB core: `icons`, `umu`,
