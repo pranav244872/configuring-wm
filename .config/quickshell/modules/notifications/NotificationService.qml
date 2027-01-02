@@ -237,19 +237,22 @@ QtObject {
 
     function trimToMax() {
         while (root.popups.count >= root.maxVisible)
-            root.dismissPopup(root.popups.count - 1);
+            root.archivePopup(root.popups.count - 1);
     }
 
-    function dismissPopup(index) { root.removePopup(index, false); }
-    function expirePopup(index) { root.removePopup(index, true); }
+    // Explicit user dismissal clears the notification completely (no history).
+    function dismissPopup(index) { root.removePopup(index, false, false); }
+    // Timeout and capacity overflow archive into Notification Center history.
+    function expirePopup(index) { root.removePopup(index, true, true); }
+    function archivePopup(index) { root.removePopup(index, false, true); }
 
-    function removePopup(index, expired) {
+    function removePopup(index, expired, keepHistory) {
         if (index < 0 || index >= root.popups.count)
             return;
         const entry = root.copyRow(root.popups.get(index));
         const ref = entry ? root.liveRefs[entry.notifId] : null;
         root.popups.remove(index);
-        if (entry)
+        if (entry && keepHistory !== false)
             root.pushHistory(entry);
         try {
             if (ref && ref.tracked) {
@@ -263,11 +266,11 @@ QtObject {
 
     function dismissAll() {
         while (root.popups.count > 0)
-            root.removePopup(0, false);
+            root.dismissPopup(0);
     }
 
     function dismissNewest() {
-        root.removePopup(0, false);
+        root.dismissPopup(0);
     }
 
     function invokeDefault(index) {
@@ -313,7 +316,7 @@ QtObject {
         for (let i = 0; i < root.popups.count; i++) {
             const row = root.popups.get(i);
             if (row && row.notifId === notifId) {
-                root.removePopup(i, false);
+                root.dismissPopup(i);
                 return;
             }
         }

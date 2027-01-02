@@ -31,6 +31,9 @@ Item {
     property bool _radioLoaded: false
     property bool _listLoaded: false
     readonly property bool initialLoading: !root._radioLoaded || (root.wifiEnabled && !root._listLoaded)
+    readonly property string wifiState: root.initialLoading
+        ? ""
+        : (!root.wifiEnabled ? "off" : (root.activeSsid ? "connected" : "disconnected"))
     property string statusNote: ""
     property string errorNote: ""
 
@@ -483,6 +486,7 @@ Item {
                         width: 17
                         height: 17
                         kind: "wifi"
+                        wifiState: root.wifiState
                         enabledState: root.initialLoading ? true : root.wifiEnabled
                         level: (!root.initialLoading && root.activeSsid) ? root.activeSignal / 100 : 1.0
                         strokeColor: (!root.initialLoading && root.wifiEnabled) ? Theme.accentInk : Theme.textSecondary
@@ -784,8 +788,7 @@ Item {
                                     anchors.centerIn: parent
                                     width: 14
                                     height: 14
-                                    kind: "wifi"
-                                    enabledState: true
+                                    kind: "wifiSignal"
                                     level: netWrap.modelData.signal / 100
                                     strokeColor: netWrap.modelData.connected ? Theme.accentInk : Theme.textSecondary
                                 }

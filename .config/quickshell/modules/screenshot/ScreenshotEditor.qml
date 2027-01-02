@@ -145,6 +145,7 @@ Item {
 
     // Bottom status bar with rounded lower corners and resize grip
     Rectangle {
+        id: statusBar
         x: 1
         y: parent.height - 1 - root.statusH
         width: parent.width - 2
@@ -152,6 +153,10 @@ Item {
         color: "transparent"
         bottomLeftRadius: root.winRadius - 1
         bottomRightRadius: root.winRadius - 1
+
+        readonly property real leftHintW: leftStatus.implicitWidth
+        readonly property real rightHintW: rightStatus.implicitWidth
+        readonly property bool showResizeHint: width >= leftHintW + rightHintW + 58
 
         Rectangle {
             anchors.left: parent.left
@@ -162,11 +167,15 @@ Item {
         }
 
         Text {
+            id: leftStatus
             anchors.left: parent.left
             anchors.leftMargin: 12
             anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, statusBar.width - 12
+                - (rightStatus.visible ? (statusBar.rightHintW + 30 + 16) : 12))
             text: "B Pen · T Text · [ ] Width · Ctrl+Z Undo"
             textFormat: Text.PlainText
+            elide: Text.ElideRight
             color: Theme.textTertiary
             font.family: Theme.fontFamily
             font.pixelSize: 11
@@ -174,6 +183,8 @@ Item {
         }
 
         Text {
+            id: rightStatus
+            visible: statusBar.showResizeHint
             anchors.right: parent.right
             anchors.rightMargin: 30
             anchors.verticalCenter: parent.verticalCenter

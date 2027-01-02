@@ -66,6 +66,12 @@ PanelWindow {
     }
     readonly property string activeWifiName: activeWifi ? activeWifi.name : ""
     readonly property real activeWifiStrength: activeWifi ? (activeWifi.signalStrength ?? 1.0) : 0.0
+    readonly property string wifiState: {
+        if (!wifiDevice) return wifiEnabled ? "unavailable" : "off";
+        if (!wifiEnabled) return "off";
+        if (activeWifi) return "connected";
+        return "disconnected";
+    }
     readonly property var sortedWifiNetworks: {
         if (!wifiDevice || !wifiEnabled) return [];
         const raw = wifiDevice.networks.values;
@@ -978,8 +984,8 @@ PanelWindow {
                             width: 17
                             height: 17
                             kind: "wifi"
-                            enabledState: root.wifiEnabled
-                            level: root.activeWifiStrength > 0 ? root.activeWifiStrength : 1.0
+                            wifiState: root.wifiState
+                            level: root.activeWifiStrength
                             strokeColor: root.wifiEnabled ? Theme.accentInk : Theme.textSecondary
                         }
 
@@ -1012,11 +1018,15 @@ PanelWindow {
 
                         Text {
                             width: parent.width
-                            text: !root.wifiEnabled
+                            text: root.wifiState === "off"
                                 ? "Off"
-                                : (root.activeWifiName.length > 0 ? root.activeWifiName : "Not On")
+                                : (root.wifiState === "unavailable"
+                                    ? "No Wi-Fi Adapter"
+                                    : (root.wifiState === "connected" ? root.activeWifiName : "Not Connected"))
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: 8
                             color: Theme.textSecondary
                             font.family: Theme.fontFamily
                             font.pixelSize: 11
@@ -1800,8 +1810,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     width: 14
                                     height: 14
-                                    kind: "wifi"
-                                    enabledState: true
+                                    kind: "wifiSignal"
                                     level: wifiRow.modelData.signalStrength ?? 0.5
                                     strokeColor: wifiRow.modelData.connected ? Theme.accentInk : Theme.textSecondary
                                 }

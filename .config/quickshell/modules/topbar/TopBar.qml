@@ -279,12 +279,14 @@ Scope {
                         active: true
                         iconKind: "wifi"
                         iconSize: 15
-                        enabledState: controlsMenu.wifiEnabled
+                        wifiState: controlsMenu.wifiState
                         level: controlsMenu.activeWifiStrength
                         hostScreen: bar.modelData
-                        tooltipText: controlsMenu.activeWifiName !== ""
+                        tooltipText: controlsMenu.wifiState === "connected"
                             ? ("Wi-Fi · " + controlsMenu.activeWifiName)
-                            : (controlsMenu.wifiEnabled ? "Wi-Fi · Not Connected" : "Wi-Fi · Off")
+                            : (controlsMenu.wifiState === "off"
+                                ? "Wi-Fi · Off"
+                                : (controlsMenu.wifiState === "unavailable" ? "Wi-Fi · Unavailable" : "Wi-Fi · Not Connected"))
                         onTriggered: {
                             root.menuOpen = false;
                             root.controlsOpen = false;
@@ -422,6 +424,7 @@ Scope {
         property int iconSize: 15
         property real level: 1.0
         property bool enabledState: true
+        property string wifiState: ""
         property string tooltipText: ""
         property var hostScreen: null
         signal triggered()
@@ -456,6 +459,7 @@ Scope {
             kind: ind.iconKind
             level: ind.level
             enabledState: ind.enabledState
+            wifiState: ind.wifiState
             strokeColor: Theme.topRightInk
         }
 

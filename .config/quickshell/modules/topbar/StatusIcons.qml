@@ -6,12 +6,21 @@ import ".."
 Item {
     id: icon
 
-    // "chevron" | "back" | "arrowRight" | "check" | "volume" | "volumeLow" | "mute" | "brightness" | "sunSmall" | "sunHuge" | "search" | "wifi" | "lock" | "controlCenter" | "refresh" | "nightLight" | "bell" | "bellOff" | "coffee" | "capslock" | "batteryLow" | "close" | "moon" | "airplay" | "headphones" | "settings" | "bluetooth" | "display" | "battery" | "eye" | "eyeOff" | "copy" | "trash" | "mouse" | "keyboard" | "phone" | "speaker"
+    // "chevron" | "back" | "arrowRight" | "check" | "volume" | "volumeLow" | "mute" | "brightness" | "sunSmall" | "sunHuge" | "search" | "wifi" | "wifiSignal" | "lock" | "controlCenter" | "refresh" | "nightLight" | "bell" | "bellOff" | "coffee" | "capslock" | "batteryLow" | "close" | "moon" | "airplay" | "headphones" | "settings" | "bluetooth" | "display" | "battery" | "eye" | "eyeOff" | "copy" | "trash" | "mouse" | "keyboard" | "phone" | "speaker"
     property string kind: "chevron"
-    property real level: 1.0        // 0..1 for volume / brightness / wifi
+    property real level: 1.0        // 0..1 for volume / brightness / wifi signal strength
     property bool muted: false
     property bool enabledState: true
+    property string wifiState: ""    // "off" | "disconnected" | "connected" | "unavailable"
     property color strokeColor: Theme.textPrimary
+
+    function wifiSignalIcon(v) {
+        const p = Math.max(0, Math.min(1, Number(v) || 0));
+        if (p > 0.75) return "wifi/wifi-signal-4.svg";
+        if (p > 0.5) return "wifi/wifi-signal-3.svg";
+        if (p > 0.25) return "wifi/wifi-signal-2.svg";
+        return "wifi/wifi-signal-1.svg";
+    }
 
     implicitWidth: 16
     implicitHeight: 16
@@ -69,11 +78,13 @@ Item {
             if (level <= 0.48) return "volume/audio-volume-2.svg";
             return "volume/audio-volume-3.svg";
         case "wifi":
-            if (!enabledState) return "wifi/wifi-off-clear.svg";
-            if (level < 0.15) return "wifi/nm-signal-0-symbolic.svg";
-            if (level < 0.42) return "wifi/nm-signal-33-symbolic.svg";
-            if (level < 0.72) return "wifi/nm-signal-66-symbolic.svg";
-            return "wifi/nm-signal-100-symbolic.svg";
+            if (wifiState === "connected") return wifiSignalIcon(level);
+            if (wifiState === "disconnected") return "wifi/wifi-disconnected.svg";
+            if (wifiState === "off" || wifiState === "unavailable") return "wifi/wifi-off.svg";
+            if (!enabledState) return "wifi/wifi-off.svg";
+            return wifiSignalIcon(level);
+        case "wifiSignal":
+            return wifiSignalIcon(level);
         default:
             return "";
         }
