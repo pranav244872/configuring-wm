@@ -71,3 +71,23 @@ Image {
   `.qsb` assets.
 - **`quickshell` Qt version mismatch:** Rebuilding `quickshell` after `qt6-base`
   minor upgrades avoids teardown crashes on `qs kill`.
+
+## Battery and VPN indicators
+
+The top bar and Battery pane share `BatteryGauge.qml`. It uses the existing
+BatteryWatch singleton and UPower display device. A 24-unit shell, cap and
+status marks use the same tint shaders as the other icons. The bar uses the same black or white ink as its neighboring icons.
+For a full battery at 95% or above, the check is cut out of a single solid
+SVG and centered on the body, excluding the terminal. Other levels use a
+proportional fill. A bolt indicates charging, a plug indicates paused charging
+and an exclamation mark indicates critical charge. The icon stays hidden
+until UPower reports a present battery. Hover for the level, state and
+time estimate when available. Click to open Battery settings.
+
+The 15px VPN shield uses a transparent padlock cutout for contrast against
+light and dark backgrounds. See [VPN settings](15-vpn-wireguard.md).
+
+
+Control Center uses the native Quickshell PowerProfiles service. Its power
+mode selector shares the leaf, scales and speedometer SVGs with Battery settings.
+Performance appears when the system reports support for that mode.

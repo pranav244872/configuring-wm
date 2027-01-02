@@ -4,9 +4,30 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import ".."
+import "../power"
 
 Scope {
     id: root
+
+    // One event stream for all screens. Never poll or run IP checks from the bar.
+    property string vpnNames: ""
+    Process {
+        id: vpnWatch
+        command: ["python3", Quickshell.shellDir + "/modules/settings/vpn.py", "--watch"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => root.vpnNames = JSON.parse(line).join(", ")
+        }
+        onExited: {
+            root.vpnNames = ""
+            restartVpnWatch.restart()
+        }
+    }
+    Timer {
+        id: restartVpnWatch
+        interval: 5000
+        onTriggered: vpnWatch.running = true
+    }
 
     property bool menuOpen: false
     property var menuScreen: Quickshell.screens[0]
@@ -276,6 +297,39 @@ Scope {
 
                     TopStatusIndicator {
                         anchors.verticalCenter: parent.verticalCenter
+                        active: BatteryWatch.present
+                        iconKind: "batteryGauge"
+                        hostScreen: bar.modelData
+                        onTriggered: {
+                            root.menuOpen = false
+                            root.controlsOpen = false
+                            root.trayMenuOpen = false
+                            Quickshell.execDetached(["qs", "ipc", "call", "settings", "openTab", "battery"])
+                        }
+                        onSecondaryTriggered: root.toggleControls(bar.modelData)
+                        onTipRequested: (text, anchorX, scr) => root.scheduleTip(text, anchorX, scr)
+                        onTipCleared: root.clearTip()
+                    }
+
+                    TopStatusIndicator {
+                        anchors.verticalCenter: parent.verticalCenter
+                        active: root.vpnNames !== ""
+                        iconKind: "vpnConnected"
+                        iconSize: 15
+                        hostScreen: bar.modelData
+                        tooltipText: "VPN · " + root.vpnNames
+                        onTriggered: {
+                            root.menuOpen = false
+                            root.controlsOpen = false
+                            root.trayMenuOpen = false
+                            Quickshell.execDetached(["qs", "ipc", "call", "settings", "openTab", "vpn"])
+                        }
+                        onTipRequested: (text, anchorX, scr) => root.scheduleTip(text, anchorX, scr)
+                        onTipCleared: root.clearTip()
+                    }
+
+                    TopStatusIndicator {
+                        anchors.verticalCenter: parent.verticalCenter
                         active: true
                         iconKind: "wifi"
                         iconSize: 15
@@ -425,7 +479,8 @@ Scope {
         property real level: 1.0
         property bool enabledState: true
         property string wifiState: ""
-        property string tooltipText: ""
+        property string tooltipText: batteryLoader.item?.description ?? ""
+        readonly property bool battery: iconKind === "batteryGauge"
         property var hostScreen: null
         signal triggered()
         signal secondaryTriggered()
@@ -444,7 +499,7 @@ Scope {
 
         Rectangle {
             anchors.centerIn: parent
-            width: 24
+            width: ind.width
             height: 24
             radius: height / 2
             color: Theme.topRightCapsule
@@ -452,7 +507,14 @@ Scope {
             Behavior on opacity { NumberAnimation { duration: 115 } }
         }
 
+        Loader {
+            id: batteryLoader
+            anchors.centerIn: parent
+            active: ind.battery && ind.active
+            sourceComponent: BatteryGauge {}
+        }
         StatusIcons {
+            visible: !ind.battery
             anchors.centerIn: parent
             width: ind.iconSize
             height: ind.iconSize

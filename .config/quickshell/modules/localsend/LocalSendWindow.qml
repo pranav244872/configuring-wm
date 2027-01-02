@@ -11,6 +11,8 @@ import "../topbar"
 Scope {
     id: root
 
+    readonly property color highlight: "#78dfef"
+    readonly property color highlightInk: "#0a3540"
     property bool opened: false
     property string selectedAlias: ""
     property string selectedIp: ""
@@ -147,9 +149,13 @@ Scope {
         Rectangle {
             id: card
             anchors.fill: parent
-            readonly property int windowRadius: 16
+            readonly property int windowRadius: 20
             radius: windowRadius
-            color: Qt.rgba(26 / 255, 26 / 255, 30 / 255, 0.96)
+            gradient: Gradient {
+                GradientStop { position: 0; color: "#202d39" }
+                GradientStop { position: 0.65; color: "#1b1e29" }
+                GradientStop { position: 1; color: "#191a21" }
+            }
             clip: true
 
             GlassRim {
@@ -164,8 +170,8 @@ Scope {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                height: 48
-                color: Qt.rgba(19 / 255, 20 / 255, 24 / 255, 0.92)
+                height: 54
+                color: "#2810151c"
                 topLeftRadius: card.windowRadius
                 topRightRadius: card.windowRadius
 
@@ -175,68 +181,48 @@ Scope {
                     onPressed: win.startSystemMove()
                 }
 
-                // Traffic lights
-                Row {
+                WindowCloseButton {
                     z: 2
                     anchors.left: parent.left
                     anchors.leftMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-
-                    Item {
-                        width: 12
-                        height: 12
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 6
-                            color: closeMouse.pressed ? "#D14D45" : "#FF5F57"
-                            StatusIcons {
-                                anchors.centerIn: parent
-                                width: 9
-                                height: 9
-                                kind: "close"
-                                strokeColor: Qt.rgba(0.32, 0.03, 0.03, 0.85)
-                                opacity: closeMouse.containsMouse ? 1 : 0
-                                Behavior on opacity { NumberAnimation { duration: 100 } }
-                            }
-                        }
-                        MouseArea {
-                            id: closeMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.close()
-                        }
-                    }
-                    Rectangle { width: 12; height: 12; radius: 6; color: Qt.rgba(1, 1, 1, 0.16) }
-                    Rectangle { width: 12; height: 12; radius: 6; color: Qt.rgba(1, 1, 1, 0.16) }
+                    onClicked: root.close()
                 }
 
-                // Centered title + status pill
                 Row {
-                    anchors.centerIn: parent
-                    spacing: 8
-
-                    StatusIcons {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 16
-                        height: 16
-                        kind: "airdrop"
-                        strokeColor: service.running ? Theme.accent : Theme.textSecondary
+                    anchors.left: parent.left
+                    anchors.leftMargin: 48
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 9
+                    Rectangle {
+                        width: 28
+                        height: 28
+                        radius: 8
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: "#42cad1" }
+                            GradientStop { position: 1; color: "#087bb5" }
+                        }
+                        StatusIcons {
+                            anchors.centerIn: parent
+                            width: 21
+                            height: 21
+                            kind: "nearbyShare"
+                            strokeColor: "#ffffff"
+                        }
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "LocalSend"
                         color: Theme.textPrimary
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 13
+                        font.pixelSize: 16
                         font.weight: Font.DemiBold
                         renderType: Text.QtRendering
                     }
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
-                        height: 20
-                        radius: 10
+                        height: 22
+                        radius: 11
                         width: statusPillRow.implicitWidth + 14
                         color: service.running
                             ? Qt.rgba(48 / 255, 209 / 255, 88 / 255, 0.16)
@@ -257,7 +243,7 @@ Scope {
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: service.running ? "Receiving" : (service.starting ? "Starting…" : "Stopped")
+                                text: service.running ? "Receiving" : (service.starting ? "Starting…" : "Offline")
                                 color: service.running ? "#6FE38E" : Theme.textSecondary
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 11
@@ -353,46 +339,18 @@ Scope {
 
                 Column {
                     anchors.centerIn: parent
-                    width: Math.min(420, parent.width - 48)
+                    width: Math.min(410, parent.width - 48)
                     spacing: 16
 
-                    Item {
+                    Image {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 124
-                        height: 124
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 120
-                            height: 120
-                            radius: 60
-                            color: "transparent"
-                            border.width: 1
-                            border.color: service.starting
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
-                                : Qt.rgba(1, 1, 1, 0.07)
-                        }
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 88
-                            height: 88
-                            radius: 44
-                            color: service.starting
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
-                                : Qt.rgba(1, 1, 1, 0.055)
-                            border.width: 1
-                            border.color: service.starting
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.42)
-                                : Qt.rgba(1, 1, 1, 0.10)
-
-                            StatusIcons {
-                                anchors.centerIn: parent
-                                width: 48
-                                height: 48
-                                kind: "airdrop"
-                                strokeColor: service.starting ? Theme.accent : Qt.rgba(1, 1, 1, 0.80)
-                            }
-                        }
+                        width: parent.width
+                        height: service.statusError ? 80 : Math.min(172, Math.max(100, card.height - 340))
+                        source: Qt.resolvedUrl("../../assets/icons/custom/nearby-devices.svg")
+                        sourceSize: Qt.size(1200, 510)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        mipmap: true
                     }
 
                     Column {
@@ -402,10 +360,10 @@ Scope {
                         Text {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
-                            text: service.starting ? "Starting LocalSend…" : "Ready to share nearby"
+                            text: service.starting ? "Starting LocalSend…" : "Share with nearby devices"
                             color: Theme.textPrimary
                             font.family: Theme.fontDisplay
-                            font.pixelSize: 22
+                            font.pixelSize: 26
                             font.weight: Font.DemiBold
                             renderType: Text.QtRendering
                         }
@@ -413,7 +371,7 @@ Scope {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
-                            text: "Receiver stays off until you start it — zero background RAM. Incoming text auto-copies to your clipboard and files always ask before saving."
+                            text: "Send files and text between devices on the same Wi-Fi. Open LocalSend on both devices to get started."
                             color: Theme.textSecondary
                             font.family: Theme.fontFamily
                             font.pixelSize: 13
@@ -437,6 +395,8 @@ Scope {
                             width: parent.width - 20
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
+                            maximumLineCount: 3
+                            elide: Text.ElideRight
                             text: service.statusError
                             textFormat: Text.PlainText
                             color: "#FF857D"
@@ -451,10 +411,10 @@ Scope {
                         spacing: 10
 
                         Rectangle {
-                            height: 36
-                            radius: 18
+                            height: 40
+                            radius: 20
                             width: startCtaRow.implicitWidth + 32
-                            color: startCtaMa.containsMouse ? Qt.lighter(Theme.accent, 1.08) : Theme.accent
+                            color: startCtaMa.containsMouse ? Qt.lighter(root.highlight, 1.08) : root.highlight
                             opacity: service.starting ? 0.65 : 1.0
 
                             Row {
@@ -465,13 +425,13 @@ Scope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 14
                                     height: 14
-                                    kind: "airdrop"
-                                    strokeColor: Theme.accentInk
+                                    kind: "nearbyShare"
+                                    strokeColor: root.highlightInk
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: service.starting ? "Starting…" : "Start Receiving"
-                                    color: Theme.accentInk
+                                    color: root.highlightInk
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
                                     font.weight: Font.DemiBold
@@ -490,8 +450,8 @@ Scope {
                         }
 
                         Rectangle {
-                            height: 36
-                            radius: 18
+                            height: 40
+                            radius: 20
                             width: dlOffRow.implicitWidth + 24
                             color: dlOffMa.containsMouse ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, 0.075)
                             border.width: 1
@@ -530,7 +490,7 @@ Scope {
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "LocalSend v2.2 · localgo"
+                        text: "You approve incoming files. Received text copies to your clipboard."
                         color: Theme.textTertiary
                         font.family: Theme.fontFamily
                         font.pixelSize: 11
@@ -576,9 +536,9 @@ Scope {
                             width: contentCol.width
                             height: pendCol.implicitHeight + 28
                             radius: 12
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                            color: Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.12)
                             border.width: 1
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+                            border.color: Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.45)
 
                             Column {
                                 id: pendCol
@@ -595,13 +555,13 @@ Scope {
                                         width: 36
                                         height: 36
                                         radius: 18
-                                        color: Theme.accent
+                                        color: root.highlight
                                         StatusIcons {
                                             anchors.centerIn: parent
                                             width: 17
                                             height: 17
                                             kind: "download"
-                                            strokeColor: Theme.accentInk
+                                            strokeColor: root.highlightInk
                                         }
                                     }
 
@@ -731,9 +691,13 @@ Scope {
                     Rectangle {
                         id: identityCard
                         width: contentCol.width
-                        height: 68
-                        radius: 12
-                        color: Qt.rgba(1, 1, 1, 0.055)
+                        height: 82
+                        radius: 16
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: "#204255" }
+                            GradientStop { position: 1; color: "#293147" }
+                        }
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.09)
 
@@ -742,18 +706,18 @@ Scope {
                             anchors.left: parent.left
                             anchors.leftMargin: 14
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 40
-                            height: 40
-                            radius: 20
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                            width: 48
+                            height: 48
+                            radius: 24
+                            color: Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.16)
                             border.width: 1
-                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                            border.color: Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.35)
                             StatusIcons {
                                 anchors.centerIn: parent
                                 width: 22
                                 height: 22
-                                kind: "airdrop"
-                                strokeColor: Theme.accent
+                                kind: "laptop"
+                                strokeColor: root.highlight
                             }
                         }
 
@@ -809,7 +773,7 @@ Scope {
                                 radius: 9
                                 width: sendBtnRow.implicitWidth + 22
                                 color: root.hasSelection
-                                    ? (sendMa.containsMouse ? Qt.lighter(Theme.accent, 1.08) : Theme.accent)
+                                    ? (sendMa.containsMouse ? Qt.lighter(root.highlight, 1.08) : root.highlight)
                                     : Qt.rgba(1, 1, 1, 0.08)
                                 border.width: root.hasSelection ? 0 : 1
                                 border.color: Qt.rgba(1, 1, 1, 0.08)
@@ -823,12 +787,12 @@ Scope {
                                         width: 13
                                         height: 13
                                         kind: "send"
-                                        strokeColor: root.hasSelection ? Theme.accentInk : Theme.textTertiary
+                                        strokeColor: root.hasSelection ? root.highlightInk : Theme.textTertiary
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "Send Files"
-                                        color: root.hasSelection ? Theme.accentInk : Theme.textTertiary
+                                        color: root.hasSelection ? root.highlightInk : Theme.textTertiary
                                         font.family: Theme.fontFamily
                                         font.pixelSize: 12
                                         font.weight: Font.DemiBold
@@ -860,7 +824,7 @@ Scope {
                                 textFormat: Text.PlainText
                                 color: Theme.textPrimary
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 14
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                                 renderType: Text.QtRendering
                             }
@@ -870,7 +834,7 @@ Scope {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: service.protocol.toUpperCase() + " :" + service.port + " · Clipboard on"
-                                    color: Theme.textTertiary
+                                    color: Theme.textSecondary
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.features: ({ "tnum": 1 })
@@ -964,13 +928,13 @@ Scope {
                                 radius: 12
                                 width: ipToggleTxt.implicitWidth + 18
                                 color: root.showDirectIp
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
+                                    ? Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.22)
                                     : (ipTogMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.07))
                                 Text {
                                     id: ipToggleTxt
                                     anchors.centerIn: parent
                                     text: root.showDirectIp ? "Hide IP" : "Send to IP…"
-                                    color: root.showDirectIp ? Theme.accent : Theme.textSecondary
+                                    color: root.showDirectIp ? root.highlight : Theme.textSecondary
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
@@ -1043,7 +1007,7 @@ Scope {
                         radius: 10
                         color: Qt.rgba(1, 1, 1, 0.06)
                         border.width: 1
-                        border.color: directIpInput.activeFocus ? Theme.accent : Qt.rgba(1, 1, 1, 0.10)
+                        border.color: directIpInput.activeFocus ? root.highlight : Qt.rgba(1, 1, 1, 0.10)
 
                         Row {
                             anchors.fill: parent
@@ -1056,8 +1020,8 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 110
                                 color: Theme.textPrimary
-                                selectionColor: Theme.accent
-                                selectedTextColor: Theme.accentInk
+                                selectionColor: root.highlight
+                                selectedTextColor: root.highlightInk
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12
                                 font.features: ({ "tnum": 1 })
@@ -1081,11 +1045,11 @@ Scope {
                                 height: 26
                                 radius: 7
                                 width: 88
-                                color: root.directIpText.trim().length > 0 ? Theme.accent : Qt.rgba(1, 1, 1, 0.09)
+                                color: root.directIpText.trim().length > 0 ? root.highlight : Qt.rgba(1, 1, 1, 0.09)
                                 Text {
                                     anchors.centerIn: parent
                                     text: "Send Files"
-                                    color: root.directIpText.trim().length > 0 ? Theme.accentInk : Theme.textTertiary
+                                    color: root.directIpText.trim().length > 0 ? root.highlightInk : Theme.textTertiary
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
@@ -1128,7 +1092,7 @@ Scope {
                                     width: 84; height: 84; radius: 42
                                     color: "transparent"
                                     border.width: 1
-                                    border.color: Theme.accent
+                                    border.color: root.highlight
                                     opacity: 0.0
                                     scale: 0.45
                                     ParallelAnimation {
@@ -1145,15 +1109,15 @@ Scope {
                                 Rectangle {
                                     anchors.centerIn: parent
                                     width: 54; height: 54; radius: 27
-                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                                    color: Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.12)
                                     border.width: 1
-                                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
+                                    border.color: Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.30)
 
                                     StatusIcons {
                                         anchors.centerIn: parent
                                         width: 28; height: 28
-                                        kind: "airdrop"
-                                        strokeColor: Theme.accent
+                                        kind: "nearbyShare"
+                                        strokeColor: root.highlight
                                     }
                                 }
                             }
@@ -1163,7 +1127,7 @@ Scope {
                                 spacing: 4
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: service.scanning ? "Looking for LocalSend devices…" : "Listening for nearby devices"
+                                    text: service.scanning ? "Looking for LocalSend devices…" : "Waiting for nearby devices"
                                     color: Theme.textPrimary
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 13
@@ -1172,7 +1136,7 @@ Scope {
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: "Open LocalSend on your phone or another device on the same Wi-Fi"
+                                    text: "Open LocalSend on another device connected to this Wi-Fi network."
                                     color: Theme.textTertiary
                                     font.family: Theme.fontFamily
                                     font.pixelSize: 11
@@ -1199,14 +1163,14 @@ Scope {
                                 readonly property bool online: modelData.available !== false
 
                                 width: contentCol.width >= 600 ? Math.floor((contentCol.width - 10) / 2) : contentCol.width
-                                height: 64
-                                radius: 12
+                                height: 72
+                                radius: 15
                                 color: peerCard.selected
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                                    ? Qt.rgba(root.highlight.r, root.highlight.g, root.highlight.b, 0.14)
                                     : (peerMa.containsMouse ? Qt.rgba(1, 1, 1, 0.085) : Qt.rgba(1, 1, 1, 0.055))
                                 border.width: 1
                                 border.color: peerCard.selected
-                                    ? Theme.accent
+                                    ? root.highlight
                                     : (peerMa.containsMouse ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(1, 1, 1, 0.09))
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -1224,7 +1188,7 @@ Scope {
                                         height: 38
                                         radius: 19
                                         color: peerCard.selected
-                                            ? Theme.accent
+                                            ? root.highlight
                                             : Qt.rgba(1, 1, 1, 0.09)
 
                                         StatusIcons {
@@ -1232,7 +1196,7 @@ Scope {
                                             width: 18
                                             height: 18
                                             kind: root.deviceIconKind(peerCard.modelData.deviceType)
-                                            strokeColor: peerCard.selected ? Theme.accentInk : Theme.textPrimary
+                                            strokeColor: peerCard.selected ? root.highlightInk : Theme.textPrimary
                                         }
 
                                         Rectangle {
@@ -1270,7 +1234,7 @@ Scope {
                                                 ? peerCard.modelData.ip
                                                 : (peerCard.modelData.ip + " · Open LocalSend")
                                             textFormat: Text.PlainText
-                                            color: peerCard.online ? Theme.textTertiary : "#FF9F0A"
+                                            color: peerCard.online ? Theme.textSecondary : "#FF9F0A"
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 11
                                             font.features: ({ "tnum": 1 })
@@ -1284,11 +1248,11 @@ Scope {
                                         radius: 13
                                         width: 56
                                         visible: peerCard.online && (peerCard.selected || peerMa.containsMouse)
-                                        color: sendPeerMa.containsMouse ? Qt.lighter(Theme.accent, 1.08) : Qt.rgba(1, 1, 1, 0.12)
+                                        color: sendPeerMa.containsMouse ? Qt.lighter(root.highlight, 1.08) : Qt.rgba(1, 1, 1, 0.12)
                                         Text {
                                             anchors.centerIn: parent
                                             text: "Send"
-                                            color: sendPeerMa.containsMouse ? Theme.accentInk : Theme.textPrimary
+                                            color: sendPeerMa.containsMouse ? root.highlightInk : Theme.textPrimary
                                             font.family: Theme.fontFamily
                                             font.pixelSize: 11
                                             font.weight: Font.DemiBold
@@ -1402,7 +1366,7 @@ Scope {
                                                 kind: modelData.direction === "in" ? "download" : "send"
                                                 strokeColor: modelData.status === "failed"
                                                     ? "#FF6961"
-                                                    : (modelData.status === "done" ? "#30D158" : Theme.accent)
+                                                    : (modelData.status === "done" ? "#30D158" : root.highlight)
                                             }
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
@@ -1447,7 +1411,7 @@ Scope {
                                                 height: parent.height
                                                 radius: 2
                                                 width: Math.max(8, parent.width * Math.min(1, Math.max(0.04, modelData.progress || 0)))
-                                                color: Theme.accent
+                                                color: root.highlight
                                                 Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                                             }
                                         }

@@ -4,10 +4,12 @@ import QtQuick
 import Quickshell.Io
 import ".."
 import "../topbar"
+import "../power"
 
 // macOS Tahoe Battery & Power preference pane (sysfs + upower + optional powerprofilesctl).
 Item {
     id: root
+    property bool initialLoading: true
 
     width: parent ? parent.width : 0
     implicitHeight: content.implicitHeight
@@ -106,6 +108,7 @@ Item {
 
     Process {
         id: probeProc
+        onExited: root.initialLoading = false
         command: ["python3", "-c", root._batScript]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -143,6 +146,7 @@ Item {
 
         // ---------------- BATTERY HERO CARD ----------------
         SettingsCard {
+            tint: root.batteryPresent ? root.barColor : "transparent"
             spacing: 12
 
             // Fallback when no battery exists
@@ -183,16 +187,26 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: 42
+                    height: 52
 
                     Row {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 12
 
+                        BatteryGauge {
+                            id: gauge
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 52
+                            height: 52
+                            ink: Theme.textPrimary
+                            lightBackground: false
+                            level: BatteryWatch.present ? BatteryWatch.level : root.capacity
+                        }
+
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.capacity + "%"
+                            text: gauge.level + "%"
                             textFormat: Text.PlainText
                             color: Theme.textPrimary
                             font.family: Theme.fontDisplay
@@ -207,7 +221,7 @@ Item {
                             spacing: 2
 
                             Text {
-                                text: root.status
+                                text: BatteryWatch.present ? gauge.status : root.status
                                 textFormat: Text.PlainText
                                 color: root.barColor
                                 font.family: Theme.fontFamily
@@ -237,15 +251,15 @@ Item {
                 // Charge bar
                 Rectangle {
                     width: parent.width
-                    height: 10
-                    radius: 5
+                    height: 8
+                    radius: 4
                     color: Qt.rgba(1, 1, 1, 0.12)
 
                     Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
-                        width: Math.max(8, Math.min(parent.width, parent.width * (root.capacity / 100)))
+                        width: Math.max(8, Math.min(parent.width, parent.width * (gauge.level / 100)))
                         radius: 5
                         color: root.barColor
                         Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -282,8 +296,8 @@ Item {
 
                         width: (parent.width - (Math.max(1, root.availableProfiles.length) - 1) * 8)
                             / Math.max(1, root.availableProfiles.length)
-                        height: 50
-                        radius: 9
+                        height: 82
+                        radius: 11
                         color: active
                             ? Theme.accent
                             : (profMa.containsMouse ? Theme.hoverBgStrong : Theme.badgeBg)
@@ -293,9 +307,18 @@ Item {
                             anchors.centerIn: parent
                             spacing: 1
 
+                            StatusIcons {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 25
+                                height: 25
+                                kind: profCard.modelData.id
+                                strokeColor: profCard.active ? Theme.accentInk : Theme.textPrimary
+                            }
+                            Item { width: 1; height: 2 }
+
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: profCard.modelData.label
+                                text: profCard.width < 126 && profCard.modelData.id === "performance" ? "Performance" : profCard.modelData.label
                                 textFormat: Text.PlainText
                                 color: profCard.active ? Theme.accentInk : Theme.textPrimary
                                 font.family: Theme.fontFamily
@@ -312,7 +335,7 @@ Item {
                                     ? Qt.rgba(Theme.accentInk.r, Theme.accentInk.g, Theme.accentInk.b, 0.78)
                                     : Theme.textSecondary
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 renderType: Text.QtRendering
                             }
                         }

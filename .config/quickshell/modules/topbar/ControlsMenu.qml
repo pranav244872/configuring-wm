@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 import Quickshell.Wayland
 import ".."
 import "../lock"
@@ -1563,6 +1564,93 @@ PanelWindow {
                             volumeWriter.running = true;
                         }
                         onScrolled: (dy, fine) => root.stepVolume(dy, fine)
+                    }
+                }
+            }
+
+            Rectangle {
+                id: powerCard
+                width: parent.width
+                height: 98
+                radius: 16
+                color: Theme.tileBg
+                readonly property var choices: [
+                    { label: "Low Power", icon: "power-saver", profile: PowerProfile.PowerSaver },
+                    { label: "Balanced", icon: "balanced", profile: PowerProfile.Balanced },
+                    { label: "Performance", icon: "performance", profile: PowerProfile.Performance }
+                ].slice(0, PowerProfiles.hasPerformanceProfile ? 3 : 2)
+
+                GlassRim {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    topColor: "#33ffffff"
+                    bottomColor: "#0dffffff"
+                }
+
+                Text {
+                    x: 12
+                    y: 12
+                    text: "Power Mode"
+                    color: Theme.textPrimary
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+
+                Rectangle {
+                    x: 10
+                    y: 36
+                    width: parent.width - 20
+                    height: 52
+                    radius: 11
+                    color: "#33000000"
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        spacing: 2
+
+                        Repeater {
+                            model: powerCard.choices
+                            delegate: Rectangle {
+                                id: choice
+                                required property var modelData
+                                readonly property bool selected: PowerProfiles.profile === modelData.profile
+                                width: (parent.width - parent.spacing * (powerCard.choices.length - 1)) / powerCard.choices.length
+                                height: parent.height
+                                radius: 8
+                                color: selected ? Theme.tileLitBg : modeMouse.containsMouse ? Theme.hoverBg : "transparent"
+                                Behavior on color { ColorAnimation { duration: 100 } }
+
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 2
+                                    StatusIcons {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        kind: choice.modelData.icon
+                                        width: 20
+                                        height: 20
+                                        strokeColor: choice.selected ? Theme.tileLitInk : Theme.textPrimary
+                                    }
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: choice.modelData.label
+                                        color: choice.selected ? Theme.tileLitInk : Theme.textPrimary
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        font.weight: choice.selected ? Font.DemiBold : Font.Medium
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: modeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (!choice.selected) PowerProfiles.profile = choice.modelData.profile
+                                }
+                            }
+                        }
                     }
                 }
             }

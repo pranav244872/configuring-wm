@@ -458,20 +458,23 @@ Item {
 
         // ---------------- HEADER STATUS CARD ----------------
         SettingsCard {
+            tint: root.wifiEnabled ? "#378eff" : "transparent"
             spacing: 12
 
             Item {
                 width: parent.width
-                height: 36
+                height: 48
 
                 Rectangle {
                     id: headerIcon
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34
-                    height: 34
-                    radius: 17
-                    color: (!root.initialLoading && root.wifiEnabled) ? Theme.accent : Theme.pillInactiveBg
+                    width: 48
+                    height: 48
+                    radius: 24
+                    color: (!root.initialLoading && root.wifiEnabled) ? "#28499bf9" : Theme.pillInactiveBg
+                    border.width: 1
+                    border.color: "#2757b4ff"
 
                     SequentialAnimation on opacity {
                         running: root.initialLoading
@@ -483,13 +486,13 @@ Item {
 
                     StatusIcons {
                         anchors.centerIn: parent
-                        width: 17
-                        height: 17
+                        width: 26
+                        height: 26
                         kind: "wifi"
                         wifiState: root.wifiState
                         enabledState: root.initialLoading ? true : root.wifiEnabled
                         level: (!root.initialLoading && root.activeSsid) ? root.activeSignal / 100 : 1.0
-                        strokeColor: (!root.initialLoading && root.wifiEnabled) ? Theme.accentInk : Theme.textSecondary
+                        strokeColor: (!root.initialLoading && root.wifiEnabled) ? "#88c9ff" : Theme.textSecondary
                     }
                 }
 
@@ -512,7 +515,7 @@ Item {
                         elide: Text.ElideRight
                         color: Theme.textPrimary
                         font.family: Theme.fontFamily
-                        font.pixelSize: 14
+                        font.pixelSize: 18
                         font.weight: Font.DemiBold
                         renderType: Text.QtRendering
                     }
@@ -530,9 +533,9 @@ Item {
                                     : "Select a network below to connect"))
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        color: (!root.initialLoading && root.activeSsid) ? "#30D158" : Theme.textSecondary
+                        color: (!root.initialLoading && root.activeSsid) ? "#87ceff" : Theme.textSecondary
                         font.family: Theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.features: ({ "tnum": 1 })
                         renderType: Text.QtRendering
                     }

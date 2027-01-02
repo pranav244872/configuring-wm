@@ -18,8 +18,9 @@ Date: 2026-12-31 · LocalSend v2.2 via `localgo-bin` (`0.7.0-1`, zero runtime de
 |---|---|
 | `.config/quickshell/modules/localsend/LocalSendService.qml` | Manual `localgo serve --ipc --dir ~/Downloads` controller, REST/SSE IPC client, peer merge, NDJSON sender, history reader |
 | `.config/quickshell/modules/localsend/LocalSendWindow.qml` | Floating macOS Tahoe `LocalSend` window (`740×540`), IPC target `localgo`, keyboard shortcuts |
-| `.config/quickshell/assets/icons/custom/{folder,send,clipboard,laptop,download}.svg` | Crisp single-color UI icons registered in `StatusIcons.qml` |
+| `.config/quickshell/assets/icons/custom/{folder,send,clipboard,laptop,download,nearby-share}.svg` | Crisp single-color UI icons registered in `StatusIcons.qml` |
 | `.local/share/applications/localsend.desktop` | Spotlight Launcher entry (`Exec=qs ipc call localgo open`) |
+| `.config/quickshell/assets/icons/custom/nearby-devices.svg` | Offline device illustration |
 | `.local/share/icons/hicolor/scalable/apps/localsend-localgo.svg` | Rounded-square app icon |
 | `.config/hypr/modules/windowrules.lua` | Centered floating rules for `LocalSend` and `xdg-desktop-portal-gtk` / `zenity` |
 

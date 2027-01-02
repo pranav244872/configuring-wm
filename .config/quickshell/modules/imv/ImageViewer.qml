@@ -12,6 +12,11 @@ Scope {
     property bool opened: false
     property var images: []
     property int currentIndex: 0
+    property bool showThumbnails: false
+
+    function imageUrl(path, version) {
+        return path ? "file://" + path.split("/").map(part => encodeURIComponent(part)).join("/") + "?v=" + version : ""
+    }
     readonly property string currentPath: (currentIndex >= 0 && currentIndex < images.length) ? images[currentIndex] : ""
     readonly property string currentName: currentPath ? currentPath.split("/").pop() : "Preview"
 
@@ -345,8 +350,8 @@ Scope {
         Rectangle {
             id: card
             anchors.fill: parent
-            radius: 16
-            color: Qt.rgba(22 / 255, 22 / 255, 26 / 255, 0.96)
+            radius: 20
+            color: "#141419"
             clip: true
 
             // ---------------- TOP TOOLBAR ----------------
@@ -355,8 +360,8 @@ Scope {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                height: 48
-                color: Qt.rgba(16 / 255, 17 / 255, 21 / 255, 0.92)
+                height: 58
+                color: "#27272e"
                 topLeftRadius: card.radius
                 topRightRadius: card.radius
 
@@ -365,51 +370,72 @@ Scope {
                     onPressed: win.startSystemMove()
                 }
 
-                // Traffic lights
-                Row {
+                WindowCloseButton {
+                    z: 2
                     anchors.left: parent.left
                     anchors.leftMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-                    z: 2
-
-                    Rectangle {
-                        width: 12; height: 12; radius: 6
-                        color: closeMa.pressed ? "#D14D45" : "#FF5F57"
-                        MouseArea {
-                            id: closeMa
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.closeWindow()
-                        }
-                    }
-                    Rectangle { width: 12; height: 12; radius: 6; color: Qt.rgba(1, 1, 1, 0.16) }
-                    Rectangle { width: 12; height: 12; radius: 6; color: Qt.rgba(1, 1, 1, 0.16) }
+                    onClicked: root.closeWindow()
                 }
 
-                // Filename + Counter
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 8
-
+                Column {
+                    x: 48
+                    width: zoomGroup.x - x - 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
                     Text {
-                        text: root.currentName
+                        width: parent.width
+                        text: root.currentName || "Image Viewer"
                         textFormat: Text.PlainText
+                        elide: Text.ElideMiddle
                         color: Theme.textPrimary
                         font.family: Theme.fontDisplay
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         font.weight: Font.DemiBold
-                        renderType: Text.QtRendering
                     }
                     Text {
-                        visible: root.images.length > 0
-                        text: (root.currentIndex + 1) + " / " + root.images.length
-                        textFormat: Text.PlainText
-                        color: Theme.textTertiary
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: [
+                            root.images.length > 1 ? (root.currentIndex + 1) + " of " + root.images.length : "",
+                            img.status === Image.Ready ? img.sourceSize.width + " × " + img.sourceSize.height : "",
+                            root.hasEdits ? "Edited" : ""
+                        ].filter(Boolean).join("   ·   ")
+                        visible: text.length > 0
+                        color: Theme.textSecondary
                         font.family: Theme.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                         font.features: ({ "tnum": 1 })
-                        renderType: Text.QtRendering
+                    }
+                }
+                Rectangle {
+                    id: zoomGroup
+                    anchors.centerIn: parent
+                    width: zoomTools.implicitWidth + 10
+                    height: 36
+                    radius: 12
+                    color: "#40000000"
+                    border.width: 1
+                    border.color: "#15ffffff"
+                    Row {
+                        id: zoomTools
+                        anchors.centerIn: parent
+                        spacing: 2
+                        IconBtn { iconKind: "zoomOut"; tipBelow: true; tooltip: "Zoom Out (-)"; onClicked: root.zoomAt(0.8, undefined, undefined, true) }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 42
+                            horizontalAlignment: Text.AlignHCenter
+                            text: Math.round(root.zoom * 100) + "%"
+                            textFormat: Text.PlainText
+                            color: Theme.textSecondary
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            font.features: ({ "tnum": 1 })
+                            renderType: Text.QtRendering
+                        }
+                        IconBtn { iconKind: "zoomIn"; tipBelow: true; tooltip: "Zoom In (+)"; onClicked: root.zoomAt(1.25, undefined, undefined, true) }
+                        IconBtn { iconKind: "fit"; tipBelow: true; tooltip: "Fit to Window (0)"; onClicked: root.resetView(true) }
                     }
                 }
 
@@ -420,6 +446,15 @@ Scope {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
                     z: 2
+
+                    IconBtn {
+                        visible: root.images.length > 1
+                        svgKind: "gallery"
+                        active: root.showThumbnails
+                        tooltip: active ? "Hide Thumbnails" : "Show Thumbnails"
+                        tipBelow: true
+                        onClicked: root.showThumbnails = !root.showThumbnails
+                    }
 
                     IconBtn {
                         id: delBtn
@@ -462,7 +497,7 @@ Scope {
             Item {
                 id: viewport
                 anchors.top: topBar.bottom
-                anchors.bottom: bottomBar.top
+                anchors.bottom: filmstrip.top
                 anchors.left: parent.left
                 anchors.right: parent.right
                 clip: true
@@ -568,7 +603,7 @@ Scope {
                         anchors.centerIn: parent
                         width: (root.rotationDeg % 180) !== 0 ? stage.height : stage.width
                         height: (root.rotationDeg % 180) !== 0 ? stage.width : stage.height
-                        source: root.currentPath ? ("file://" + root.currentPath + "?v=" + root.cacheBust) : ""
+                        source: root.imageUrl(root.currentPath, root.cacheBust)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         mipmap: true
@@ -776,6 +811,25 @@ Scope {
                     }
                 }
 
+                Column {
+                    anchors.centerIn: parent
+                    visible: img.status === Image.Error || !root.currentPath
+                    spacing: 10
+                    StatusIcons {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 44
+                        height: 44
+                        kind: "gallery"
+                        strokeColor: Theme.textTertiary
+                    }
+                    Text {
+                        text: root.currentPath ? "Unable to display this image" : "No images in this folder"
+                        color: Theme.textSecondary
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 15
+                    }
+                }
+
                 // Prev / Next floating arrows
                 NavBtn {
                     visible: root.images.length > 1
@@ -793,7 +847,8 @@ Scope {
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     z: 6
-                    kind: "arrowRight"
+                    kind: "chevron"
+                    rotation: 180
                     tooltip: "Next (→)"
                     onClicked: root.stepImage(1)
                 }
@@ -824,45 +879,77 @@ Scope {
                 }
             }
 
+            // Virtualize thumbnails so a large directory only decodes the visible files.
+            ListView {
+                id: filmstrip
+                anchors.bottom: bottomBar.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(card.width - 32, Math.max(0, root.images.length * 70 - 6))
+                height: visible ? 60 : 0
+                visible: root.opened && root.showThumbnails && root.images.length > 1
+                clip: true
+                orientation: ListView.Horizontal
+                boundsBehavior: Flickable.StopAtBounds
+                spacing: 6
+                model: visible ? root.images : []
+                currentIndex: root.currentIndex
+                highlightMoveDuration: 130
+                onVisibleChanged: if (visible) Qt.callLater(() => positionViewAtIndex(root.currentIndex, ListView.Contain))
+                delegate: Rectangle {
+                    id: thumbnail
+                    required property int index
+                    required property string modelData
+                    width: 64
+                    height: 50
+                    radius: 9
+                    color: thumbMouse.containsMouse ? Theme.tileHoverBg : Theme.tileBg
+                    border.width: ListView.isCurrentItem ? 2 : 1
+                    border.color: ListView.isCurrentItem ? "#69acff" : Theme.divider
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 5
+                        sourceSize: Qt.size(110, 80)
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        source: root.imageUrl(thumbnail.modelData, root.cacheBust)
+                    }
+                    MouseArea {
+                        id: thumbMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (thumbnail.index !== root.currentIndex) root.stepImage(thumbnail.index - root.currentIndex)
+                    }
+                }
+            }
+
             // ---------------- BOTTOM ANNOTATION & TRANSFORM DOCK ----------------
             Rectangle {
                 id: bottomBar
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                height: 54
-                color: Qt.rgba(16 / 255, 17 / 255, 21 / 255, 0.94)
-                bottomLeftRadius: card.radius
-                bottomRightRadius: card.radius
+                height: 66
+                color: "transparent"
 
                 Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 1
-                    color: Qt.rgba(1, 1, 1, 0.08)
+                    height: 50
+                    width: dock.implicitWidth + 24
+                    radius: 17
+                    color: "#303038"
+                    border.width: 1
+                    border.color: "#20ffffff"
                 }
 
                 Row {
-                    anchors.centerIn: parent
-                    spacing: 5
+                    id: dock
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 9
+                    spacing: card.width < 740 ? 3 : 6
 
-                    // Zoom & Transform
-                    IconBtn { iconKind: "zoomOut"; tooltip: "Zoom Out (-)"; onClicked: root.zoomAt(0.8, undefined, undefined, true) }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 42
-                        horizontalAlignment: Text.AlignHCenter
-                        text: Math.round(root.zoom * 100) + "%"
-                        textFormat: Text.PlainText
-                        color: Theme.textSecondary
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 12
-                        font.features: ({ "tnum": 1 })
-                        renderType: Text.QtRendering
-                    }
-                    IconBtn { iconKind: "zoomIn"; tooltip: "Zoom In (+)"; onClicked: root.zoomAt(1.25, undefined, undefined, true) }
-                    IconBtn { iconKind: "fit"; tooltip: "Fit to Window (0)"; onClicked: root.resetView(true) }
+                    // Transform
                     IconBtn { iconKind: "rotate"; tooltip: "Rotate 90° (R)"; onClicked: root.rotationDeg = (root.rotationDeg + 90) % 360 }
                     IconBtn { iconKind: "flip"; active: root.flipH; tooltip: "Flip Horizontal"; onClicked: root.flipH = !root.flipH }
 
@@ -881,16 +968,25 @@ Scope {
                     // Color Picker Swatches
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 5
+                        spacing: 7
                         Repeater {
                             model: root.swatches
                             delegate: Rectangle {
                                 id: swatchRect
                                 required property var modelData
-                                width: 16; height: 16; radius: 8
+                                width: 17; height: 17; radius: 8.5
                                 color: modelData.color
-                                border.width: root.activeColor.toString().toLowerCase() === modelData.color.toLowerCase() ? 2 : 1
-                                border.color: root.activeColor.toString().toLowerCase() === modelData.color.toLowerCase() ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.25)
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: -3
+                                    radius: width / 2
+                                    color: "transparent"
+                                    border.color: "#ffffff"
+                                    border.width: 1.5
+                                    visible: root.activeColor.toString().toLowerCase() === swatchRect.modelData.color.toLowerCase()
+                                }
+                                border.width: 1
+                                border.color: "#32ffffff"
                                 MouseArea {
                                     anchors.fill: parent
                                     hoverEnabled: true
@@ -1089,24 +1185,24 @@ Scope {
         signal clicked()
 
         anchors.verticalCenter: parent.verticalCenter
-        width: 30
-        height: 28
-        radius: 8
+        width: 32
+        height: 32
+        radius: 10
         opacity: enabled ? 1.0 : 0.36
         color: accent
             ? (ma.containsMouse ? "#2192FF" : "#0A84FF")
             : (destructiveHover && ma.containsMouse
                 ? Qt.rgba(1, 0.27, 0.23, 0.22)
                 : (active
-                    ? Qt.rgba(1, 1, 1, 0.18)
-                    : (ma.containsMouse && enabled ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.05))))
+                    ? "#287ade"
+                    : (ma.containsMouse && enabled ? Theme.hoverBgStrong : "transparent")))
         Behavior on color { ColorAnimation { duration: 100 } }
 
         ImvIcons {
             visible: btn.iconKind !== ""
             anchors.centerIn: parent
-            width: 15
-            height: 15
+            width: 19
+            height: 19
             kind: btn.iconKind
             strokeColor: (btn.accent || btn.active) ? "#FFFFFF" : Theme.textPrimary
         }
@@ -1114,10 +1210,10 @@ Scope {
         StatusIcons {
             visible: btn.svgKind !== ""
             anchors.centerIn: parent
-            width: 14
-            height: 14
+            width: 18
+            height: 18
             kind: btn.svgKind
-            strokeColor: (btn.destructiveHover && ma.containsMouse) ? "#FF6961" : Theme.textSecondary
+            strokeColor: (btn.destructiveHover && ma.containsMouse) ? "#FF6961" : btn.active ? "#ffffff" : Theme.textSecondary
         }
 
         MouseArea {

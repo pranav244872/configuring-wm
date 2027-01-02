@@ -9,6 +9,10 @@ import "../topbar"
 // macOS Tahoe Sound preference pane: output/input volume, live mic meter, device pickers, and per-app mixer.
 Item {
     id: root
+    property bool outputReady: false
+    property bool inputReady: false
+    property bool appsReady: false
+    readonly property bool initialLoading: !outputReady || !inputReady || !appsReady
 
     width: parent ? parent.width : 0
     implicitHeight: content.implicitHeight
@@ -222,6 +226,7 @@ Item {
 
     Process {
         id: outputProbe
+        onExited: root.outputReady = true
         command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -235,6 +240,7 @@ Item {
 
     Process {
         id: inputProbe
+        onExited: root.inputReady = true
         command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -351,6 +357,7 @@ Item {
 
     Process {
         id: appsProbe
+        onExited: root.appsReady = true
         command: ["python3", "-c", root._appsScript]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -474,9 +481,10 @@ Item {
 
         // ---------------- OUTPUT ----------------
         SettingsCard {
+            tint: "#e4567d"
             spacing: 10
 
-            SettingsSectionHeader { title: "Output" }
+            SettingsSectionHeader { title: "Output"; icon: "volume"; ink: "#ff92a8" }
 
             Row {
                 id: outputVolumeRow
@@ -648,9 +656,10 @@ Item {
 
         // ---------------- INPUT + LIVE MIC LEVEL METER ----------------
         SettingsCard {
+            tint: "#8965e7"
             spacing: 10
 
-            SettingsSectionHeader { title: "Input" }
+            SettingsSectionHeader { title: "Input"; icon: "settingsMic"; ink: "#bca7ff" }
 
             Row {
                 id: inputVolumeRow
@@ -893,7 +902,7 @@ Item {
         SettingsCard {
             spacing: 10
 
-            SettingsSectionHeader { title: "Applications" }
+            SettingsSectionHeader { title: "Applications"; icon: "settingsMixer"; ink: "#87ceff" }
 
             Column {
                 id: appsCol

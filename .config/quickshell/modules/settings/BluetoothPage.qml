@@ -8,6 +8,7 @@ import "../topbar"
 // macOS Tahoe Bluetooth preference pane powered by bluetoothctl (safe subprocess wrapper).
 Item {
     id: root
+    property bool initialLoading: true
 
     width: parent ? parent.width : 0
     implicitHeight: content.implicitHeight
@@ -161,6 +162,7 @@ Item {
 
     Process {
         id: probeProc
+        onExited: root.initialLoading = false
         command: ["python3", "-c", root._btProbeScript]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -293,27 +295,30 @@ Item {
 
         // ---------------- POWER & DISCOVERY CARD ----------------
         SettingsCard {
+            tint: root.btPowered ? "#378eff" : "transparent"
             spacing: 10
 
             Item {
                 width: parent.width
-                height: 36
+                height: 48
 
                 Rectangle {
                     id: btBadge
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34
-                    height: 34
-                    radius: 17
-                    color: root.btPowered ? Theme.accent : Theme.pillInactiveBg
+                    width: 48
+                    height: 48
+                    radius: 24
+                    color: root.btPowered ? "#28499bf9" : Theme.pillInactiveBg
+                    border.width: 1
+                    border.color: "#2757b4ff"
 
                     StatusIcons {
                         anchors.centerIn: parent
-                        width: 17
-                        height: 17
+                        width: 26
+                        height: 26
                         kind: "bluetooth"
-                        strokeColor: root.btPowered ? Theme.accentInk : Theme.textSecondary
+                        strokeColor: root.btPowered ? "#88c9ff" : Theme.textSecondary
                     }
                 }
 
@@ -330,19 +335,21 @@ Item {
                         textFormat: Text.PlainText
                         color: Theme.textPrimary
                         font.family: Theme.fontFamily
-                        font.pixelSize: 14
+                        font.pixelSize: 18
                         font.weight: Font.DemiBold
                         renderType: Text.QtRendering
                     }
 
                     Text {
+                        width: parent.width
+                        elide: Text.ElideRight
                         text: root.btPowered
                             ? (root.scanning ? "Discovering nearby devices…" : "Discoverable while scanning")
                             : "Turn on Bluetooth to connect devices"
                         textFormat: Text.PlainText
                         color: root.scanning ? Theme.accent : Theme.textSecondary
                         font.family: Theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         renderType: Text.QtRendering
                     }
                 }
@@ -356,7 +363,7 @@ Item {
                     PillAction {
                         visible: root.btPowered
                         anchors.verticalCenter: parent.verticalCenter
-                        label: root.scanning ? "Stop Scan" : "Scan for Devices"
+                        label: root.scanning ? "Stop Scan" : "Scan"
                         accentStyle: root.scanning
                         onClicked: root.toggleScan()
                     }
@@ -649,7 +656,7 @@ Item {
                     height: 36
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
-                    text: root.scanning ? "Looking for nearby devices…" : "Click Scan for Devices to discover nearby Bluetooth hardware"
+                    text: root.scanning ? "Looking for nearby devices…" : "Click Scan to find nearby devices."
                     textFormat: Text.PlainText
                     color: Theme.textTertiary
                     font.family: Theme.fontFamily

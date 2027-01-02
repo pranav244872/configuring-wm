@@ -21,6 +21,7 @@ If you only want the `imv` viewer without copying unrelated dotfiles:
    ```sh
    mkdir -p ~/.config/quickshell/modules/imv
    cp -r .config/quickshell/modules/imv/* ~/.config/quickshell/modules/imv/
+   (cd .config/quickshell && cp --parents modules/{qmldir,WindowCloseButton.qml,topbar/StatusIcons.qml} assets/icons/custom/imv-gallery.svg ~/.config/quickshell/)
    chmod +x ~/.config/quickshell/modules/imv/export_image.py
    ```
 
@@ -71,7 +72,7 @@ If you only want the `imv` viewer without copying unrelated dotfiles:
 
 - Open current folder: `imv .` (or `imv ~/Pictures/Wallpapers`)
 - Open a single file (with folder navigation): `imv screenshot.png`
-- Navigate: `←` / `→` (or floating chevrons)
+- Use `←` and `→` or the floating chevrons to change images. In a folder with multiple images, the gallery button opens a thumbnail strip. Save edits before changing images.
 - Zoom / Pan: mouse wheel, `+` / `-`, `0` or **Fit**
 - Transform: `R` (rotate 90°), **Flip**, **Crop**
 - Annotate: **Pen**, **Arrow**, **Rect**, **Text** + color swatches

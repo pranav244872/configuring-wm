@@ -5,3 +5,4 @@ singleton ShellState 1.0 ShellState.qml
 singleton IdleConfig 1.0 IdleConfig.qml
 singleton ClockService 1.0 ClockService.qml
 GlassRim 1.0 GlassRim.qml
+WindowCloseButton 1.0 WindowCloseButton.qml

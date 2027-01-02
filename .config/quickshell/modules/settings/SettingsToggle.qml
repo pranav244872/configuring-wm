@@ -13,13 +13,15 @@ Item {
     implicitHeight: 20
     width: 36
     height: 20
-    opacity: enabled ? 1.0 : 0.45
+    opacity: enabled && !busy ? 1.0 : 0.55
 
     Rectangle {
         anchors.fill: parent
         radius: 10
-        color: toggle.checked ? Theme.accent : Qt.rgba(1, 1, 1, 0.16)
-        Behavior on color { ColorAnimation { duration: 140 } }
+        color: toggle.checked ? "#3189fa" : Qt.rgba(1, 1, 1, 0.21)
+        border.width: 1
+        border.color: "#19ffffff"
+        Behavior on color { enabled: toggle.visible; ColorAnimation { duration: 140 } }
 
         Rectangle {
             width: 16
@@ -31,6 +33,7 @@ Item {
             border.width: toggle.checked ? 1 : 0
             border.color: Qt.rgba(0, 0, 0, 0.14)
             Behavior on x {
+                enabled: toggle.visible
                 NumberAnimation {
                     duration: 140
                     easing.type: Easing.BezierSpline

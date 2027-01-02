@@ -165,7 +165,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: Math.max(0, Math.min(parent.width, slider.ratio * parent.width))
                 radius: 3
-                color: slider.muted ? Theme.pillInactiveBg : Theme.sliderFill
+                color: slider.muted ? Theme.pillInactiveBg : "#489aff"
 
                 Behavior on width {
                     enabled: !sliderMouse.pressed

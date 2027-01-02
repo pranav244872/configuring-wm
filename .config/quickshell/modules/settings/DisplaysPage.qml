@@ -8,6 +8,9 @@ import "../topbar"
 // macOS Tahoe Displays preference pane: Hyprland monitors, brightness, Night Light, and Lock & Sleep timings.
 Item {
     id: root
+    property bool monitorsReady: false
+    property bool brightnessReady: false
+    readonly property bool initialLoading: !monitorsReady || !brightnessReady
 
     width: parent ? parent.width : 0
     implicitHeight: content.implicitHeight
@@ -122,6 +125,7 @@ Item {
 
     Process {
         id: monitorsProc
+        onExited: root.monitorsReady = true
         command: ["hyprctl", "monitors", "-j"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -184,6 +188,7 @@ Item {
             }
         }
         onExited: (code) => {
+            root.brightnessReady = true
             if (code !== 0) root.hasBacklight = false;
         }
     }
@@ -228,10 +233,11 @@ Item {
 
         // ---------------- CONNECTED MONITORS ----------------
         SettingsCard {
+            tint: "#6394ff"
             spacing: 12
 
             SettingsSectionHeader {
-                title: "Connected Monitors"
+                title: "Connected Displays"
 
                 Text {
                     visible: root.monitorStatus !== ""
@@ -299,23 +305,26 @@ Item {
 
                     Item {
                         width: parent.width
-                        height: 36
+                        height: 52
 
                         Rectangle {
                             id: monIcon
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 32
-                            height: 32
-                            radius: 8
-                            color: Theme.badgeBg
+                            width: 68
+                            height: 44
+                            radius: 6
+                            color: "#13151e"
+                            border.width: 1
+                            border.color: "#5067758f"
 
-                            StatusIcons {
-                                anchors.centerIn: parent
-                                width: 16
-                                height: 16
-                                kind: "display"
-                                strokeColor: Theme.textPrimary
+                            Image {
+                                anchors.fill: parent
+                                anchors.margins: 3
+                                source: Qt.resolvedUrl("../../assets/icons/custom/settings-display.svg")
+                                sourceSize: Qt.size(248, 152)
+                                smooth: true
+                                mipmap: true
                             }
                         }
 
@@ -490,6 +499,8 @@ Item {
 
             SettingsSectionHeader {
                 title: "Brightness"
+                icon: "sunHuge"
+                ink: "#ffca68"
 
                 Text {
                     visible: root.hasBacklight
@@ -654,6 +665,8 @@ Item {
 
             SettingsSectionHeader {
                 title: "Lock & Sleep"
+                icon: "lock"
+                ink: "#b5a4ff"
             }
 
             component IdleTimingRow: Column {
